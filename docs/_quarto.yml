@@ -27,10 +27,10 @@ website:
   repo-url: https://github.com/mcanouil/quarto-code-window
   open-graph:
     image: assets/social/og-image.png
-    image-alt: "The quarto-code-window social card: the extension name and the \"filter\" badge over the line \"Style code blocks as macOS-style windows with title bars\", beside a dark code window showing document.qmd."
+    image-alt: "Social card for quarto-code-window: the name over the line 'Frame code blocks as windows with a title bar, filename and optional folding.', with the type filter under a thin line."
   twitter-card:
     image: assets/social/og-image.png
-    image-alt: "The quarto-code-window social card: the extension name and the \"filter\" badge over the line \"Style code blocks as macOS-style windows with title bars\", beside a dark code window showing document.qmd."
+    image-alt: "Social card for quarto-code-window: the name over the line 'Frame code blocks as windows with a title bar, filename and optional folding.', with the type filter under a thin line."
   # The Quarto project root is `docs/`, so without this every edit and issue
   # link points at a path one level up from the page it was built for.
   repo-subdir: docs
