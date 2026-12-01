@@ -1,0 +1,21 @@
+{
+  "name": "Code Window",
+  "description": "A Quarto filter that dresses code blocks as application windows, with a filename, traffic lights, and optional folding.",
+  "lang": "en-GB",
+  "icons": [
+    {
+      "src": "/quarto-code-window/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/quarto-code-window/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#101216",
+  "background_color": "#101216",
+  "display": "standalone",
+  "start_url": "/quarto-code-window/"
+}
