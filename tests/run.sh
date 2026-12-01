@@ -184,8 +184,9 @@ fi
 
 # The extension reports a schema it cannot read and renders the document all
 # the same, so a per-block override has to survive that state too.
+# The unreadable schema is a finding in strict mode, so this render clears it.
 mv "${work_dir}/_extensions/code-window/_schema.yml" "${work_dir}/schema.yml.aside"
-render block-style-override html
+QUARTO_SCHEMA_STRICT= render block-style-override html
 mv "${work_dir}/schema.yml.aside" "${work_dir}/_extensions/code-window/_schema.yml"
 
 if block_classes "${work_dir}/block-style-override.html" | grep -q 'cw-style-windows'; then
@@ -362,8 +363,9 @@ fi
 
 # With no schema to read, the fallback in the Lua answers instead, and the
 # document still renders rather than stopping.
+# The unreadable schema is a finding in strict mode, so this render clears it.
 mv "${work_dir}/_extensions/code-window/_schema.yml" "${work_dir}/schema.yml.aside"
-render wrapper-default typst
+QUARTO_SCHEMA_STRICT= render wrapper-default typst
 mv "${work_dir}/schema.yml.aside" "${work_dir}/_extensions/code-window/_schema.yml"
 
 if grep -q '^#code-window(' "${work_dir}/wrapper-default.typ"; then
@@ -424,7 +426,8 @@ extensions:\
     hotfix:\
       skylighting: [false]/' \
 	"${work_dir}/hotfix-default.qmd" >"${work_dir}/hotfix-list.qmd"
-render hotfix-list typst
+# A list is a wrong type on purpose, so this render clears strict mode.
+QUARTO_SCHEMA_STRICT= render hotfix-list typst
 if ! grep -q '// skylighting-typst-fix override' "${work_dir}/hotfix-list.typ"; then
 	report pass "hotfix-list: a list value is read as text, not as a map"
 else
@@ -457,7 +460,7 @@ fi
 # the hot-fix stays on.
 hotfix_project schema-missing
 rm "${work_dir}/hotfix-schema-missing/_extensions/code-window/_schema.yml"
-render hotfix-schema-missing typst
+QUARTO_SCHEMA_STRICT= render hotfix-schema-missing typst
 if grep -q '// skylighting-typst-fix override' "${work_dir}/hotfix-schema-missing/hotfix-default.typ"; then
 	report pass "hotfix-schema-missing: the hot-fix defaults fall back without a schema"
 else
