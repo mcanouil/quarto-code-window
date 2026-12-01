@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- build: Update the vendored Lua modules to 2.15.0 and the schema module to 2.5.0, so a wrongly typed attribute on a code block is reported once.
+- build: Update the vendored Lua modules to 2.15.0 and the schema module to 2.5.0.
 
 ## 1.10.3 (2026-11-28)
 
