@@ -5,7 +5,7 @@
 ## Installation
 
 ```bash
-quarto add mcanouil/quarto-code-window@1.10.3
+quarto add mcanouil/quarto-code-window@1.10.4
 ```
 
 This will install the extension under the `_extensions` subdirectory.
