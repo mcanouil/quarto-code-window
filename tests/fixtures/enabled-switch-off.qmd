@@ -1,0 +1,14 @@
+---
+title: "The switch turned off"
+filters:
+  - code-window
+extensions:
+  code-window:
+    enabled: false
+---
+
+A page that sets `enabled: false` stays as Quarto writes it.
+
+```python
+x = 1
+```

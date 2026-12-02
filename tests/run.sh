@@ -245,6 +245,20 @@ else
 	report pass "filter-disabled-no-language: the block gains no class"
 fi
 
+# The switch turns the whole filter off for one page. The page that leaves it
+# on gets a window with a derived name, and the page that sets it to false gets
+# neither the window nor the stylesheet.
+render enabled-switch-on html
+render enabled-switch-off html
+if [ "$(count_auto_windows "${work_dir}/enabled-switch-on.html")" -eq 1 ] &&
+	[ "$(count_auto_windows "${work_dir}/enabled-switch-off.html")" -eq 0 ] &&
+	! grep -q 'code-with-filename' "${work_dir}/enabled-switch-off.html"; then
+	report pass "enabled-switch: only the page that leaves the switch on gets a window"
+else
+	report fail "enabled-switch: only the page that leaves the switch on gets a window" \
+		"one derived window in enabled-switch-on.html and no window in enabled-switch-off.html"
+fi
+
 # A render with no derived name to build reads no label either, whatever the
 # format, so the pass has no reader there.
 render auto-filename-off html

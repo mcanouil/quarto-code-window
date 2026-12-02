@@ -163,8 +163,8 @@ extensions:
     enabled: false
 ```
 
-The filter still checks each block's attributes against its schema.
-It then adds no chrome to any block, and loads neither the stylesheet nor the script.
+The filter then does nothing in that document.
+It adds no chrome to any block, checks no attribute, and loads neither the stylesheet nor the script.
 So `code-window-enabled="true"` on a block cannot switch the chrome back on.
 `code-window-enabled` can only turn a block off, never on.
 

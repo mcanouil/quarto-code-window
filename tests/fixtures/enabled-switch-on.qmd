@@ -1,0 +1,11 @@
+---
+title: "The switch left on"
+filters:
+  - code-window
+---
+
+A page that does not set `enabled` gets the window chrome.
+
+```python
+x = 1
+```
