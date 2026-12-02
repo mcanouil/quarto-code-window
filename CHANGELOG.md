@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.11.0 (2026-12-02)
+
 - feat: Add the guard for the `enabled` switch. With `enabled: false` the filter now does nothing on that page, so it no longer checks the attributes of its code blocks there either.
 - build: Update the vendored Lua modules to 2.17.0 and the schema module to 2.6.0.
 
