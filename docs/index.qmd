@@ -9,6 +9,7 @@ authors:
 page-layout: full
 title-block-style: none
 toc: false
+lightbox: auto
 anchor-sections: false
 ---
 
@@ -73,6 +74,34 @@ Every named code block on this site is drawn by it, including this one:
 filters:
   - code-window
 ```
+
+## See it in each format
+
+One sample, `windows.qmd`, shows the three styles, the fold and the line chip.
+HTML draws the window with a stylesheet and a script, so it follows the colour scheme and folds.
+Typst draws it with a wrapper function, and a fold has no place on paper.
+
+::: {.panel-tabset}
+
+## HTML
+
+::: {layout-ncol=2}
+
+![The three styles, light scheme](assets/gallery/windows-html-light.png){group="html" fig-alt="Three R code blocks framed as windows, one with macOS traffic lights, one with Windows title-bar buttons and one with a plain filename, above a block with a line chip." width="1280" height="800" loading="lazy"}
+
+![The three styles, dark scheme](assets/gallery/windows-html-dark.png){group="html" fig-alt="The same three windows on a dark page, with the title bars drawn in the dark colours." width="1280" height="800" loading="lazy"}
+
+![A folded block](assets/gallery/windows-html-folded.png){group="html" fig-alt="Two Python windows, the first folded to its title bar and the second open." width="800" height="127" loading="lazy"}
+
+![The first block unfolded](assets/gallery/windows-html-unfolded.png){group="html" fig-alt="The same two windows with the first block opened to show its code." width="800" height="189" loading="lazy"}
+
+:::
+
+## Typst
+
+![The three styles in Typst](assets/gallery/windows-typst-1.png){group="typst" fig-alt="A Typst page with three R code blocks framed as windows in the three styles, and a block with a line chip." width="935" height="1210" loading="lazy"}
+
+:::
 
 ## Quick start
 

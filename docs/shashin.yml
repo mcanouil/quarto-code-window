@@ -1,0 +1,37 @@
+version: 1
+root: ..
+build: _samples
+output: assets/gallery
+base-path: "/quarto-code-window"
+inputs:
+  - _samples
+  - ../_extensions/code-window
+  - _scripts/capture.sh
+  - _scripts/render-samples.sh
+  - _scripts/sync-extension.sh
+shots:
+  - name: windows-html-light
+    source: _output/windows.html
+    kind: html
+    viewport: {width: 1280, height: 800}
+  - name: windows-html-dark
+    source: _output/windows.html
+    kind: html
+    scheme: dark
+    viewport: {width: 1280, height: 800}
+  - name: windows-html-folded
+    source: _output/windows.html
+    kind: html
+    target: "#fold"
+    viewport: {width: 1280, height: 800}
+  - name: windows-html-unfolded
+    source: _output/windows.html
+    kind: html
+    target: "#fold"
+    viewport: {width: 1280, height: 800}
+    steps:
+      - click: details.code-window-collapsible:not([open]) > summary
+  - name: windows-typst-1
+    source: _output/windows-typst.pdf
+    kind: pdf
+    target: "1"
