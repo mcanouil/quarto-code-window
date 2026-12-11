@@ -1,0 +1,31 @@
+---
+title: "Code windows"
+format:
+  html:
+    output-file: windows.html
+    theme:
+      light: cosmo
+      dark: darkly
+    respect-user-color-scheme: true
+    embed-resources: true
+extensions:
+  code-window:
+    style: macos
+---
+
+{{< include _body.qmd >}}
+
+## Folding
+
+::: {#fold}
+
+```{.python filename="long.py" code-window-collapse="closed"}
+for i in range(100):
+    print(i)
+```
+
+```{.python filename="short.py" code-window-collapse="open"}
+print("expanded by default")
+```
+
+:::
