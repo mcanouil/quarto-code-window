@@ -880,8 +880,11 @@ if command -v q2 >/dev/null 2>&1; then
 	mkdir -p "${q2_dir}"
 	cp -R "${work_dir}/_extensions" "${q2_dir}/_extensions"
 	cp "${tests_dir}/fixtures/language-not-first.qmd" "${q2_dir}/"
-	q2_warnings="$(q2 render "${q2_dir}/language-not-first.qmd" --to html </dev/null 2>&1 |
-		grep -c 'language detection is not available' || true)"
+	if q2 render "${q2_dir}/language-not-first.qmd" --to html </dev/null >"${q2_dir}/render.log" 2>&1; then
+		q2_warnings="$(grep -c 'language detection is not available' "${q2_dir}/render.log" || true)"
+	else
+		q2_warnings="a failed render"
+	fi
 	if [ "${q2_warnings}" -eq 1 ]; then
 		report pass "language-not-first: Quarto 2 warns once that language detection is not available"
 	else

@@ -70,16 +70,6 @@ end
 --- @param classes pandoc.List
 --- @return integer|nil index
 local function find_language(classes)
-  if not warned_no_language_detection and not engine.writes_source_code_classes() then
-    for _, class in ipairs(classes) do
-      if not NUMBERING_CLASSES[class] then
-        warned_no_language_detection = true
-        log.log_warning('code-window',
-          'language detection is not available under this Quarto; windows are titled after the first class.')
-        break
-      end
-    end
-  end
   for index, class in ipairs(classes) do
     if is_known_language(class) then
       return index
@@ -101,6 +91,18 @@ local function find_label(classes)
   return nil
 end
 
+--- Warn once that languages are not detected, when a block has a class that
+--- would otherwise name its window.
+--- @param classes pandoc.List
+local function warn_no_language_detection(classes)
+  if warned_no_language_detection or find_label(classes) == nil then
+    return
+  end
+  warned_no_language_detection = true
+  log.log_warning('code-window',
+    'language detection is not available under this Quarto; windows are titled after the first class.')
+end
+
 --- Put the language class first, or add "default" in front when there is none.
 --- The window is named after the first class, so it then names the class that
 --- Pandoc highlights with. The label goes on `code-window-auto-label`, not on
@@ -113,16 +115,15 @@ function M.CodeBlock(block)
     return nil
   end
 
-  local index = find_language(block.classes)
   if not engine.writes_source_code_classes() then
     -- No language is known here, so a block keeps its classes and Quarto
     -- highlights it as written. Only the window label is set.
-    local label = find_label(block.classes)
-    if label then
-      set_label(block, label)
-    end
+    warn_no_language_detection(block.classes)
+    set_label(block, find_label(block.classes) or 'default')
     return block
   end
+
+  local index = find_language(block.classes)
   if index then
     block.classes:insert(1, block.classes:remove(index))
     return block
