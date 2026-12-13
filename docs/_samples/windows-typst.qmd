@@ -1,0 +1,11 @@
+---
+title: "Code windows"
+format:
+  typst:
+    output-file: windows-typst
+extensions:
+  code-window:
+    style: macos
+---
+
+{{< include _body.qmd >}}

@@ -1,0 +1,22 @@
+## The three styles
+
+```{.r filename="analysis.R" code-window-style="macos"}
+summary(cars)
+```
+
+```{.r filename="analysis.R" code-window-style="windows"}
+summary(cars)
+```
+
+```{.r filename="analysis.R" code-window-style="default"}
+summary(cars)
+```
+
+## Highlighted lines
+
+```{.r filename="steps.R" code-line-numbers="2-3"}
+x <- seq_len(10)
+y <- x^2
+z <- sum(y)
+z
+```
