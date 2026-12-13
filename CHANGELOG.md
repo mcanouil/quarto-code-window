@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: Render code windows under Quarto 2 for HTML output.
+
 ## 1.11.0 (2026-12-02)
 
 - feat: Add the guard for the `enabled` switch. With `enabled: false` the filter now does nothing on that page, so it no longer checks the attributes of its code blocks there either.
