@@ -13,7 +13,11 @@ extensions:
     style: macos
 ---
 
+::: {#styles}
+
 {{< include _body.qmd >}}
+
+:::
 
 ## Folding
 

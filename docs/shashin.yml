@@ -13,10 +13,12 @@ shots:
   - name: windows-html-light
     source: _output/windows.html
     kind: html
+    target: "#styles"
     viewport: {width: 1280, height: 800}
   - name: windows-html-dark
     source: _output/windows.html
     kind: html
+    target: "#styles"
     scheme: dark
     viewport: {width: 1280, height: 800}
   - name: windows-html-folded
@@ -35,3 +37,4 @@ shots:
     source: _output/windows-typst.pdf
     kind: pdf
     target: "1"
+    trim: {footer: 150}
