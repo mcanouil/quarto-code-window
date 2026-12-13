@@ -9,7 +9,14 @@ local cell_output = require(
 local str = require(
   quarto.utils.resolve_path('_vendor/quarto-lua-modules/string.lua'):gsub('%.lua$', ''))
 
+local engine = require(
+  quarto.utils.resolve_path('_vendor/quarto-lua-modules/engine.lua'):gsub('%.lua$', ''))
+local log = require(
+  quarto.utils.resolve_path('_vendor/quarto-lua-modules/logging.lua'):gsub('%.lua$', ''))
+
 local M = {}
+
+local warned_no_language_detection = false
 
 local known_language_cache = {}
 
@@ -63,6 +70,16 @@ end
 --- @param classes pandoc.List
 --- @return integer|nil index
 local function find_language(classes)
+  if not warned_no_language_detection and not engine.writes_source_code_classes() then
+    for _, class in ipairs(classes) do
+      if not NUMBERING_CLASSES[class] then
+        warned_no_language_detection = true
+        log.log_warning('code-window',
+          'language detection is not available under this Quarto; windows are titled after the first class.')
+        break
+      end
+    end
+  end
   for index, class in ipairs(classes) do
     if is_known_language(class) then
       return index

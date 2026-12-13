@@ -873,6 +873,25 @@ else
 		"four windows, two of them named bash, in language-not-first.typ"
 fi
 
+# Quarto 2 writes no sourceCode class, so language detection is not available
+# there. The filter says so once for the render, not once for each block.
+if command -v q2 >/dev/null 2>&1; then
+	q2_dir="${work_dir}/q2"
+	mkdir -p "${q2_dir}"
+	cp -R "${work_dir}/_extensions" "${q2_dir}/_extensions"
+	cp "${tests_dir}/fixtures/language-not-first.qmd" "${q2_dir}/"
+	q2_warnings="$(q2 render "${q2_dir}/language-not-first.qmd" --to html </dev/null 2>&1 |
+		grep -c 'language detection is not available' || true)"
+	if [ "${q2_warnings}" -eq 1 ]; then
+		report pass "language-not-first: Quarto 2 warns once that language detection is not available"
+	else
+		report fail "language-not-first: Quarto 2 warns once that language detection is not available" \
+			"one warning in the q2 HTML render, got ${q2_warnings}"
+	fi
+else
+	printf 'skip  language-not-first: q2 is not on PATH\n'
+fi
+
 # ============================================================================
 # Quarto's own code blocks are left alone
 # ============================================================================
