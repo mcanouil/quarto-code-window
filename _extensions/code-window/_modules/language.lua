@@ -114,6 +114,15 @@ function M.CodeBlock(block)
   end
 
   local index = find_language(block.classes)
+  if not engine.writes_source_code_classes() then
+    -- No language is known here, so a block keeps its classes and Quarto
+    -- highlights it as written. Only the window label is set.
+    local label = find_label(block.classes)
+    if label then
+      set_label(block, label)
+    end
+    return block
+  end
   if index then
     block.classes:insert(1, block.classes:remove(index))
     return block
