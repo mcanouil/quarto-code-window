@@ -1020,11 +1020,12 @@ check_auto_bar "${work_dir}/auto-bar-render-time.html" revealjs
 # Quarto, and the block with no language gains no class.
 render visually-hidden html
 hidden_html="${work_dir}/visually-hidden.html"
-hidden_blocks="$(block_classes "${hidden_html}" | grep -c 'visually-hidden' || true)"
+hidden_classes="$(block_classes "${hidden_html}")"
+hidden_blocks="$(grep -c 'visually-hidden' <<<"${hidden_classes}" || true)"
 hidden_windows="$(grep -c 'data-filename=' <<<"$(block_wrappers "${hidden_html}")" || true)"
 if [ "${hidden_blocks}" -eq 4 ] && [ "${hidden_windows}" -eq 1 ] &&
 	[ "$(count_auto_windows "${hidden_html}")" -eq 0 ] &&
-	! grep -q 'default' <<<"$(block_classes "${hidden_html}")"; then
+	! grep -q 'default' <<<"${hidden_classes}"; then
 	report pass "visually-hidden: only the named block sits in a window"
 else
 	report fail "visually-hidden: only the named block sits in a window" \

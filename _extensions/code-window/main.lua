@@ -75,8 +75,8 @@ end
 --- read the label, so the pass would rewrite a class for nobody again.
 --- A block can also draw no title inside a render that does, through
 --- "code-window-no-auto-filename", "code-window-enabled" or the
---- "visually-hidden" class. Nothing reads its
---- label either, so it is left alone whatever "auto-filename" says. A block
+--- "visually-hidden" class. Nothing reads its label either, so it is left
+--- alone whatever "auto-filename" says. A block
 --- with a filename of its own still gets a title, so it still takes the pass.
 --- A block that carries "code-window-auto-label" asks for a window by itself,
 --- so it takes the pass whatever "auto-filename" says. Without it, a block in
