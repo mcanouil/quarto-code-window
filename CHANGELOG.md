@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.11.1 (2026-12-19)
+
 - fix: Render code windows under Quarto 2 for HTML output.
 - fix: Give no derived filename to a code block with the `visually-hidden` class, so no title bar shows above code that is hidden.
 
