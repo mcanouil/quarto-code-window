@@ -1,0 +1,33 @@
+---
+title: "A visually hidden block"
+filters:
+  - code-window
+code-window:
+  auto-filename: true
+format:
+  html: default
+  typst:
+    keep-typ: true
+---
+
+A visually hidden block is read by screen readers and shown to no one else.
+A derived name would draw a title bar around code that nobody sees, so the block gets no window.
+The last of these blocks has no language, and its only class would otherwise name the window.
+
+```{.bash .visually-hidden}
+echo hidden
+```
+
+```{.visually-hidden .bash}
+echo hidden-second
+```
+
+```{.visually-hidden}
+x = 1
+```
+
+A block with a filename of its own keeps the window that Quarto builds for it.
+
+```{.bash .visually-hidden filename="run.sh"}
+echo named
+```

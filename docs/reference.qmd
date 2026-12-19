@@ -56,6 +56,11 @@ extensions:
 
 Quarto's own `filename` attribute names the window.
 
+A block with the `visually-hidden` class gets no derived filename.
+Quarto hides only the code of such a block, so a window would show a title bar with no code under it.
+Screen readers still read the code.
+A block that has a `filename` attribute keeps its window, as in Quarto without this filter.
+
 ::: {.callout-note}
 Quarto builds the window for an author-set filename before this filter runs.
 For a derived filename, the filter builds the same window itself, with the `code-window-auto` class.
@@ -79,6 +84,7 @@ These attributes win over the label:
 - A `filename` attribute names the window instead of the label.
 - `code-window-enabled="false"` removes the window.
 - `code-window-no-auto-filename="true"` removes the window.
+- The `visually-hidden` class removes the window.
 
 ## Executed cells
 

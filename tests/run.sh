@@ -1012,6 +1012,37 @@ render auto-bar-render-time revealjs
 check_auto_bar "${work_dir}/auto-bar-render-time.html" revealjs
 
 # ============================================================================
+# A visually hidden block takes no derived name
+# ============================================================================
+
+# The code stays in the page for screen readers, so the block keeps its class.
+# Only the block with a filename of its own sits in a window, as in plain
+# Quarto, and the block with no language gains no class.
+render visually-hidden html
+hidden_html="${work_dir}/visually-hidden.html"
+hidden_classes="$(block_classes "${hidden_html}")"
+hidden_blocks="$(grep -c 'visually-hidden' <<<"${hidden_classes}" || true)"
+hidden_windows="$(grep -c 'data-filename=' <<<"$(block_wrappers "${hidden_html}")" || true)"
+if [ "${hidden_blocks}" -eq 4 ] && [ "${hidden_windows}" -eq 1 ] &&
+	[ "$(count_auto_windows "${hidden_html}")" -eq 0 ] &&
+	! grep -q 'default' <<<"${hidden_classes}"; then
+	report pass "visually-hidden: only the named block sits in a window"
+else
+	report fail "visually-hidden: only the named block sits in a window" \
+		"four visually-hidden blocks, got ${hidden_blocks}, one window, got ${hidden_windows}, no auto window and no default class"
+fi
+
+render visually-hidden typst
+hidden_typ="${work_dir}/visually-hidden.typ"
+if [ "$(count_typst_windows "${hidden_typ}")" -eq 1 ] &&
+	grep -q '^#code-window(filename: "run.sh"' "${hidden_typ}"; then
+	report pass "visually-hidden: the only Typst window is the named one"
+else
+	report fail "visually-hidden: the only Typst window is the named one" \
+		"one window, named run.sh, in visually-hidden.typ"
+fi
+
+# ============================================================================
 
 printf '\n%s passed, %s failed\n' "${passed}" "${failed}"
 [ "${failed}" -eq 0 ]

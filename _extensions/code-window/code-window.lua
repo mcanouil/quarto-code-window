@@ -338,6 +338,15 @@ end
 --- @field lines_label string|nil Highlighted-lines spec for the title bar
 --- @field no_auto_filename boolean Whether this block refuses a derived name
 
+--- Check whether a block is hidden from sight and left to screen readers.
+--- Quarto hides only the code element, so a window around it would show a
+--- title bar with no code under it. A derived name is refused for such a block.
+--- @param block pandoc.CodeBlock
+--- @return boolean
+local function is_visually_hidden(block)
+  return block.classes:includes('visually-hidden')
+end
+
 --- Read what a block asks of the chrome, in the order and the way both format
 --- paths ask for it. Collapse is left out, because it is the one override that
 --- is HTML only and the Typst path never reads.
@@ -357,7 +366,8 @@ local function read_window_overrides(block, resolved)
     enabled = stringify_bool(resolved['code-window-enabled']) ~= 'false',
     style = read_block_style(resolved),
     lines_label = read_block_lines_label(block, resolved),
-    no_auto_filename = stringify_bool(resolved['code-window-no-auto-filename']) == 'true',
+    no_auto_filename = stringify_bool(resolved['code-window-no-auto-filename']) == 'true'
+      or is_visually_hidden(block),
   }
 end
 
@@ -1464,4 +1474,5 @@ return {
   CONFIG = function() return CONFIG end,
   draws_chrome = draws_chrome,
   is_quarto_block = is_quarto_block,
+  is_visually_hidden = is_visually_hidden,
 }
