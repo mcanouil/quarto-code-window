@@ -1,0 +1,20 @@
+---
+title: "Annotation layout"
+filters:
+  - code-window
+format:
+  typst:
+    keep-typ: true
+---
+
+The second line is too long for the window, so it wraps.
+
+```python
+import numpy as np # <1>
+result = some_function_with_a_long_name(argument_one, argument_two, argument_three, argument_four) # <2>
+print(result) # <1>
+```
+
+1. Import NumPy.
+2. Call a function with a long name.
+3. Describe a step that has no marker in the code.

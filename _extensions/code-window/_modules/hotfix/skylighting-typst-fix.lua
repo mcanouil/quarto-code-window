@@ -11,12 +11,14 @@
 --- (width, inset, radius, stroke) and honours its fill parameter itself.
 
 local _wrapper_prefix = 'code-window'
+local _inline_code_background = true
 
---- Set the wrapper prefix for Typst function name generation.
+--- Read the settings of the hot-fix from the extension configuration.
 --- Called by main.lua before each handler invocation.
---- @param prefix string The wrapper prefix (e.g. 'code-window' or 'my-window')
-local function set_wrapper(prefix)
-  _wrapper_prefix = prefix
+--- @param cfg CodeWindowConfig The configuration of the extension
+local function configure(cfg)
+  _wrapper_prefix = cfg.typst_wrapper
+  _inline_code_background = cfg.inline_code_background
 end
 
 --- Build a Skylighting override that draws annotation markers.
@@ -66,25 +68,14 @@ local function build_skylighting_override()
         let annot-num = annot-data.annotations.at(str(lnum), default: none)
         if annot-num != none {
           let lbl-prefix = "cw-" + str(annot-data.block-id) + "-"
+          let marker = link(label(lbl-prefix + "item-" + str(annot-num)))[
+            #%s(annot-num, bg-colour: annot-data.bg-colour)
+          ]
           if str(annot-num) not in seen-annotes {
             seen-annotes.insert(str(annot-num), true)
-            blocks = blocks + box(width: 100%%)[
-              #ln
-              #h(1fr)
-              #link(label(lbl-prefix + "item-" + str(annot-num)))[
-                #%s(annot-num, bg-colour: annot-data.bg-colour)
-              ]
-              #label(lbl-prefix + "line-" + str(annot-num))
-            ]
-          } else {
-            blocks = blocks + box(width: 100%%)[
-              #ln
-              #h(1fr)
-              #link(label(lbl-prefix + "item-" + str(annot-num)))[
-                #%s(annot-num, bg-colour: annot-data.bg-colour)
-              ]
-            ]
+            marker = [#marker#label(lbl-prefix + "line-" + str(annot-num))]
           }
+          blocks = blocks + _cw-annotated-line(ln, marker)
         } else {
           blocks = blocks + ln
         }
@@ -104,7 +95,7 @@ local function build_skylighting_override()
     )
   }
 }
-]==], bg, circled, circled)
+]==], bg, circled)
 end
 
 --- Build a show raw.line rule for annotation support in idiomatic mode.
@@ -132,29 +123,18 @@ local function build_raw_line_annotation_rule()
             .filter(p => p.at(1) == annot-num)
             .map(p => int(p.at(0)))
         )
+        let marker = link(label(lbl-prefix + "item-" + str(annot-num)))[
+          #%s(annot-num, bg-colour: annot-data.bg-colour)
+        ]
         if it.number == first-line {
-          box(width: 100%%)[
-            #it
-            #h(1fr)
-            #link(label(lbl-prefix + "item-" + str(annot-num)))[
-              #%s(annot-num, bg-colour: annot-data.bg-colour)
-            ]
-            #label(lbl-prefix + "line-" + str(annot-num))
-          ]
-        } else {
-          box(width: 100%%)[
-            #it
-            #h(1fr)
-            #link(label(lbl-prefix + "item-" + str(annot-num)))[
-              #%s(annot-num, bg-colour: annot-data.bg-colour)
-            ]
-          ]
+          marker = [#marker#label(lbl-prefix + "line-" + str(annot-num))]
         }
+        _cw-annotated-line(it, marker)
       }
     }
   }
 }
-]==], circled, circled)
+]==], circled)
 end
 
 --- Shape of the box that holds inline code, after its fill.
@@ -227,7 +207,7 @@ end
 --- document title is left alone: the template writes it before the
 --- definitions the box relies on.
 local function process_inline_code(doc)
-  if not quarto.doc.is_format('typst') then
+  if not quarto.doc.is_format('typst') or not _inline_code_background then
     return doc
   end
   doc.blocks = doc.blocks:walk({ Code = process_typst_inline })
@@ -235,7 +215,7 @@ local function process_inline_code(doc)
 end
 
 return {
-  set_wrapper = set_wrapper,
+  configure = configure,
   filters = {
     { Pandoc = Pandoc },
     { Pandoc = process_inline_code },

@@ -32,6 +32,7 @@ extensions:
 | `collapse` | boolean or string | `false` | Wrap every block in a `<details>`. `open` renders it expanded, `closed` or `true` collapsed. HTML only. |
 | `lines-label` | boolean | `true` | Show a chip beside the filename with the highlighted-line spec. |
 | `wrapper` | string | `code-window` | The Typst function used to draw the chrome. |
+| `inline-code-background` | boolean | `true` | Put inline code in a box with the background colour of the highlight style. Set it to `false` when the document or its theme styles inline code itself. Typst only, and only with the `skylighting` hot-fix on. |
 | `hotfix` | object | all on | The Typst hot-fixes below. |
 
 : Document and project options. {.striped .hover tbl-colwidths="[18,16,12,54]"}
@@ -206,7 +207,7 @@ All of them follow `enabled`, so a document that turns the filter off takes no h
 | Hot-fix | What it corrects |
 | --- | --- |
 | `code-annotations` | Code annotations in Typst output. |
-| `skylighting` | Block styling and inline code backgrounds in Typst output. |
+| `skylighting` | Block styling and inline code backgrounds in Typst output. The `inline-code-background` option turns off the inline code backgrounds and keeps the rest. |
 
 : The Typst hot-fixes. {.striped .hover tbl-colwidths="[26,74]"}
 
