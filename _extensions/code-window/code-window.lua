@@ -473,12 +473,23 @@ local TYPST_ANNOTATION_DEF = [==[
 }
 
 // An annotated code line with its marker in a column of its own, so the
-// marker stays on the first row when the line wraps. The window sets an inset
-// on every block, so the cells reset it.
-#let _cw-annotated-line(line, marker) = box(width: 100%, {
-  set block(inset: 0pt, above: 0pt, below: 0pt)
-  grid(columns: (1fr, auto), column-gutter: 0.5em, line, marker)
-})
+// marker stays on the first row when the line wraps. The marker links to its
+// annotation item. The first line of an annotation carries the label that the
+// item links back to. The window sets an inset on every block, so the cells
+// reset it.
+#let _cw-annotated-line(line, annot-data, n, first: false) = {
+  let lbl-prefix = "cw-" + str(annot-data.block-id) + "-"
+  let marker = link(label(lbl-prefix + "item-" + str(n)))[
+    #code-window-circled-number(n, bg-colour: annot-data.bg-colour)
+  ]
+  if first {
+    marker = [#marker#label(lbl-prefix + "line-" + str(n))]
+  }
+  box(width: 100%, {
+    set block(inset: 0pt, above: 0pt, below: 0pt)
+    grid(columns: (1fr, auto), column-gutter: 0.5em, line, marker)
+  })
+}
 
 #let code-window-annotated-content(content, annotations: (:), bg-colour: none, block-id: 0) = {
   if annotations.len() > 0 {

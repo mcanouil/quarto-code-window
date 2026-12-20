@@ -1129,7 +1129,7 @@ else
 fi
 
 # Without the Skylighting hot-fix no code line carries a label, so no item
-# links to one. A link to a missing label fails the compile.
+# links to one. A link to a missing label fails the render, which compiles the PDF.
 sed 's/^    keep-typ: true$/    keep-typ: true\
 extensions:\
   code-window:\
@@ -1137,7 +1137,6 @@ extensions:\
       skylighting: false/' \
 	"${work_dir}/annotation-layout.qmd" >"${work_dir}/annotation-layout-no-skylighting.qmd"
 render annotation-layout-no-skylighting typst
-compile_svg annotation-layout-no-skylighting
 if items_have_targets annotation-layout-no-skylighting "false false false"; then
 	report pass "annotation-layout-no-skylighting: no item links to a code line"
 else
