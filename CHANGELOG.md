@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- feat: Add the `inline-code-background` option. Set it to `false` to keep the Skylighting hot-fix but leave inline code in Typst without its background box.
+- fix: An annotation marker in Typst now stays on the first row of its code line when the line wraps.
+- fix: Typst annotation items now know from the annotation data whether a code line links to them, so a document no longer fails to converge on their links.
+
 ## 1.11.1 (2026-12-19)
 
 - fix: Render code windows under Quarto 2 for HTML output.

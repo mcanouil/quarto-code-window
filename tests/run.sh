@@ -1043,6 +1043,108 @@ else
 fi
 
 # ============================================================================
+# Inline code can do without the background box
+# ============================================================================
+
+# A theme or a document that styles inline code itself turns the box off. The
+# token definitions and the Skylighting override stay, because the option
+# leaves the rest of the hot-fix on.
+render inline-code-background-off typst
+background_off_typ="${work_dir}/inline-code-background-off.typ"
+if ! grep -q 'box(fill:' "${background_off_typ}" &&
+	grep -q '^#let NormalTok(' "${background_off_typ}" &&
+	grep -q '^// skylighting-typst-fix override' "${background_off_typ}"; then
+	report pass "inline-code-background-off: inline code has no box and the hot-fix stays"
+else
+	report fail "inline-code-background-off: inline code has no box and the hot-fix stays" \
+		"no box(fill: call, a #let NormalTok( definition and the Skylighting override"
+fi
+
+# ============================================================================
+# An annotation marker stays on its line, and the links need no query
+# ============================================================================
+
+# The fixture has a line that wraps. The marker sits in its own column of a
+# grid, so it ends the first row of the line and not the last. The test reads
+# the page text with its layout, so it needs pdftotext from poppler.
+# $1 base name of the rendered PDF in the work directory.
+marker_on_first_row() {
+	grep -q 'some_function_with_a_long_name.*2[[:space:]]*$' \
+		<<<"$(pdftotext -layout "${work_dir}/$1.pdf" -)"
+}
+
+# The annotation item takes has-target from the annotation data. A query on
+# the line label made the layout of some documents fail to converge.
+# $1 base name of the rendered Typst file in the work directory.
+# $2 has-target of the items 1, 2 and 3, as "true true false".
+items_have_targets() {
+	local typ="${work_dir}/$1.typ" n=0 expected
+	for expected in $2; do
+		n=$((n + 1))
+		grep -q "^#code-window-annotation-item(1, ${n}, has-target: ${expected})\[" "${typ}" || return 1
+	done
+}
+
+if command -v pdftotext >/dev/null 2>&1; then
+	render annotation-layout typst
+	compile_svg annotation-layout
+	if marker_on_first_row annotation-layout; then
+		report pass "annotation-layout: the marker ends the first row of a wrapped line"
+	else
+		report fail "annotation-layout: the marker ends the first row of a wrapped line" \
+			"the row with some_function_with_a_long_name ends with the marker 2"
+	fi
+
+	item_definition="$(sed -n '/^#let code-window-annotation-item(/,/^}/p' \
+		"${work_dir}/annotation-layout.typ")"
+	if items_have_targets annotation-layout "true true false" &&
+		[ -n "${item_definition}" ] && ! grep -q 'query(' <<<"${item_definition}"; then
+		report pass "annotation-layout: the items take their targets from the annotation data"
+	else
+		report fail "annotation-layout: the items take their targets from the annotation data" \
+			"has-target: true for items 1 and 2, false for item 3, and no query( in the item"
+	fi
+
+	if grep -q 'did not converge' "${work_dir}/annotation-layout-svg.log"; then
+		report fail "annotation-layout: the layout converges" \
+			"no 'did not converge' warning in annotation-layout-svg.log"
+	else
+		report pass "annotation-layout: the layout converges"
+	fi
+
+	# Native Typst highlighting draws the marker in a raw.line rule.
+	sed 's/^    keep-typ: true$/    keep-typ: true\
+    syntax-highlighting: idiomatic/' \
+		"${work_dir}/annotation-layout.qmd" >"${work_dir}/annotation-layout-native.qmd"
+	render annotation-layout-native typst
+	if marker_on_first_row annotation-layout-native; then
+		report pass "annotation-layout-native: the marker ends the first row of a wrapped line"
+	else
+		report fail "annotation-layout-native: the marker ends the first row of a wrapped line" \
+			"the row with some_function_with_a_long_name ends with the marker 2"
+	fi
+else
+	report fail "annotation-layout: the page text can be read" \
+		"pdftotext on PATH (brew install poppler)"
+fi
+
+# Without the Skylighting hot-fix no code line carries a label, so no item
+# links to one. A link to a missing label fails the render, which compiles the PDF.
+sed 's/^    keep-typ: true$/    keep-typ: true\
+extensions:\
+  code-window:\
+    hotfix:\
+      skylighting: false/' \
+	"${work_dir}/annotation-layout.qmd" >"${work_dir}/annotation-layout-no-skylighting.qmd"
+render annotation-layout-no-skylighting typst
+if items_have_targets annotation-layout-no-skylighting "false false false"; then
+	report pass "annotation-layout-no-skylighting: no item links to a code line"
+else
+	report fail "annotation-layout-no-skylighting: no item links to a code line" \
+		"has-target: false for items 1, 2 and 3"
+fi
+
+# ============================================================================
 
 printf '\n%s passed, %s failed\n' "${passed}" "${failed}"
 [ "${failed}" -eq 0 ]

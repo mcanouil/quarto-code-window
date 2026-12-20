@@ -1,0 +1,17 @@
+---
+title: "Inline code without the background box"
+filters:
+  - code-window
+extensions:
+  code-window:
+    inline-code-background: false
+format:
+  typst:
+    keep-typ: true
+---
+
+A paragraph with `inline code` in it.
+
+```python
+x = 1
+```
