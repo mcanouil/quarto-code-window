@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- fix: Line numbers now show in an HTML code window.
+- fix: In Typst, the number of an annotated line now sits on the line of its code.
+- fix: In Typst, line numbers now stay readable on a light code surface in a dark page.
+
 ## 1.12.0 (2026-12-21)
 
 - feat: Add the `inline-code-background` option. Set it to `false` to keep the Skylighting hot-fix but leave inline code in Typst without its background box.

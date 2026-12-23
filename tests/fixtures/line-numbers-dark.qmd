@@ -1,0 +1,18 @@
+---
+title: "Line numbers on a dark page"
+format:
+  typst:
+    keep-typ: true
+brand:
+  color:
+    background: "#111111"
+    foreground: "#eeeeee"
+filters:
+  - code-window
+---
+
+```{.python filename="example.py" code-line-numbers="true"}
+import math
+radius = 2
+print(math.pi * radius**2)
+```

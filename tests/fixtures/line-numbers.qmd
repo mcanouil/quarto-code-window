@@ -1,0 +1,22 @@
+---
+title: "Line numbers"
+format:
+  html: default
+  typst:
+    keep-typ: true
+filters:
+  - code-window
+---
+
+```{.python filename="example.py" code-line-numbers="true"}
+import math
+radius = 2
+print(math.pi * radius**2)
+```
+
+```{.python filename="annotated.py" code-line-numbers="true"}
+import cmath # <1>
+area = cmath.pi * 4
+```
+
+1. Import cmath.

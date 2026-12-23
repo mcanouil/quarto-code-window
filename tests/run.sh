@@ -9,8 +9,10 @@ set -euo pipefail
 # fixtures rather than linked. docs/_scripts/sync-extension.sh solves the same
 # problem for the documentation site.
 #
-# Requires: quarto, R with knitr for the executed-cell test, and pdftotext
-# from poppler for the page-break and theme inset tests.
+# Requires: quarto, R with knitr for the executed-cell test, pdftotext from
+# poppler for the PDF layout tests, and a Chromium-based browser for the line
+# number test. CHROME_PATH or QUARTO_CHROMIUM names the browser; without them,
+# the one Playwright downloaded is used.
 #
 # Usage: tests/run.sh
 
@@ -1142,6 +1144,60 @@ if items_have_targets annotation-layout-no-skylighting "false false false"; then
 else
 	report fail "annotation-layout-no-skylighting: no item links to a code line" \
 		"has-target: false for items 1, 2 and 3"
+fi
+
+render line-numbers html
+
+browser="${CHROME_PATH:-${QUARTO_CHROMIUM:-}}"
+if [ -z "${browser}" ]; then
+	browser="$(find "${HOME}/Library/Caches/ms-playwright" "${HOME}/.cache/ms-playwright" \
+		-type f \( -name chrome-headless-shell -o -name headless_shell \) 2>/dev/null | head -n 1 || true)"
+fi
+
+# Quarto puts the numbers of a block in a left margin of 3em, and the window
+# clips them when the margin is lost. Only a browser can say which rule wins.
+probe='<script>addEventListener("load",()=>{document.title=[...document.querySelectorAll(".code-with-filename pre.numberSource")].map(p=>{const s=getComputedStyle(p);return Math.round(parseFloat(s.marginLeft)/parseFloat(s.fontSize))}).join(" ")})</script>'
+awk -v probe="${probe}" '{ sub(/<\/body>/, probe "</body>"); print }' \
+	"${work_dir}/line-numbers.html" >"${work_dir}/line-numbers-probe.html"
+margins=""
+if [ -n "${browser}" ]; then
+	margins="$("${browser}" --headless --use-mock-keychain --virtual-time-budget=5000 \
+		--dump-dom "file://${work_dir}/line-numbers-probe.html" 2>/dev/null |
+		grep -o '<title>[^<]*' || true)"
+fi
+if [ "${margins}" = "<title>3 3" ]; then
+	report pass "line-numbers: the numbered blocks keep a left margin of 3em"
+else
+	report fail "line-numbers: the numbered blocks keep a left margin of 3em" \
+		"margins of 3 and 3em, read by a Chromium browser (found '${browser}'), got '${margins#<title>}'"
+fi
+
+render line-numbers typst
+if command -v pdftotext >/dev/null 2>&1; then
+	pdftotext -layout "${work_dir}/line-numbers.pdf" "${work_dir}/line-numbers.txt"
+	# The first block has plain lines, the second an annotated first line.
+	for first_line in "import math" "import cmath"; do
+		if grep -q "^ *1 *${first_line}" "${work_dir}/line-numbers.txt"; then
+			report pass "line-numbers: the number sits on the line of '${first_line}'"
+		else
+			report fail "line-numbers: the number sits on the line of '${first_line}'" \
+				"a line of line-numbers.pdf with 1 and then ${first_line}"
+		fi
+	done
+else
+	report fail "line-numbers: the page text can be read" \
+		"pdftotext on PATH (brew install poppler)"
+fi
+
+# The page text colour is light here and the code surface is light too, so the
+# numbers are read off the glyphs: nothing else on the page is black.
+render line-numbers-dark typst
+compile_svg line-numbers-dark
+if [ "$(count_in "${work_dir}/line-numbers-dark.svg" 'fill="#000000"')" -eq 3 ]; then
+	report pass "line-numbers-dark: the numbers contrast with the code surface"
+else
+	report fail "line-numbers-dark: the numbers contrast with the code surface" \
+		"three black glyphs in line-numbers-dark.svg"
 fi
 
 # ============================================================================
