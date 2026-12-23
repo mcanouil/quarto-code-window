@@ -1159,12 +1159,9 @@ fi
 probe='<script>addEventListener("load",()=>{document.title=[...document.querySelectorAll(".code-with-filename pre.numberSource")].map(p=>{const s=getComputedStyle(p);return Math.round(parseFloat(s.marginLeft)/parseFloat(s.fontSize))}).join(" ")})</script>'
 awk -v probe="${probe}" '{ sub(/<\/body>/, probe "</body>"); print }' \
 	"${work_dir}/line-numbers.html" >"${work_dir}/line-numbers-probe.html"
-margins=""
-if [ -n "${browser}" ]; then
-	margins="$("${browser}" --headless --use-mock-keychain --virtual-time-budget=5000 \
-		--dump-dom "file://${work_dir}/line-numbers-probe.html" 2>/dev/null |
-		grep -o '<title>[^<]*' || true)"
-fi
+margins="$("${browser}" --headless --use-mock-keychain --virtual-time-budget=5000 \
+	--dump-dom "file://${work_dir}/line-numbers-probe.html" 2>/dev/null |
+	grep -o '<title>[^<]*' || true)"
 if [ "${margins}" = "<title>3 3" ]; then
 	report pass "line-numbers: the numbered blocks keep a left margin of 3em"
 else
