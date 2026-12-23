@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.12.1 (2026-12-23)
+
 - fix: Line numbers now show in an HTML code window.
 - fix: In Typst, the number of an annotated line now sits on the line of its code.
 - fix: In Typst, line numbers now stay readable on a light code surface in a dark page.
