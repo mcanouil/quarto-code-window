@@ -9,8 +9,10 @@ set -euo pipefail
 # fixtures rather than linked. docs/_scripts/sync-extension.sh solves the same
 # problem for the documentation site.
 #
-# Requires: quarto, R with knitr for the executed-cell test, and pdftotext
-# from poppler for the page-break and theme inset tests.
+# Requires: quarto, R with knitr for the executed-cell test, pdftotext from
+# poppler for the PDF layout tests, and a Chromium-based browser for the line
+# number test. CHROME_PATH or QUARTO_CHROMIUM names the browser; without them,
+# the one Playwright downloaded is used.
 #
 # Usage: tests/run.sh
 
@@ -175,7 +177,7 @@ fi
 # ============================================================================
 
 render block-style-override html
-if block_classes "${work_dir}/block-style-override.html" | grep -q 'cw-style-windows'; then
+if grep -q 'cw-style-windows' <<<"$(block_classes "${work_dir}/block-style-override.html")"; then
 	report pass "block-style-override: the block carries the style marker"
 else
 	report fail "block-style-override: the block carries the style marker" \
@@ -186,10 +188,10 @@ fi
 # the same, so a per-block override has to survive that state too.
 # The unreadable schema is a finding in strict mode, so this render clears it.
 mv "${work_dir}/_extensions/code-window/_schema.yml" "${work_dir}/schema.yml.aside"
-QUARTO_SCHEMA_STRICT= render block-style-override html
+QUARTO_SCHEMA_STRICT='' render block-style-override html
 mv "${work_dir}/schema.yml.aside" "${work_dir}/_extensions/code-window/_schema.yml"
 
-if block_classes "${work_dir}/block-style-override.html" | grep -q 'cw-style-windows'; then
+if grep -q 'cw-style-windows' <<<"$(block_classes "${work_dir}/block-style-override.html")"; then
 	report pass "block-style-override: the style marker survives an unreadable schema"
 else
 	report fail "block-style-override: the style marker survives an unreadable schema" \
@@ -202,7 +204,7 @@ fi
 
 for fixture in disabled-block lines-label-off; do
 	render "${fixture}" html
-	if block_wrappers "${work_dir}/${fixture}.html" | grep -q 'data-code-window-'; then
+	if grep -q 'data-code-window-' <<<"$(block_wrappers "${work_dir}/${fixture}.html")"; then
 		report fail "${fixture}: no code-window attribute reaches the output" \
 			"no data-code-window- attribute on the wrapper"
 	else
@@ -228,7 +230,7 @@ fi
 # The pass that relabels a language serves the derived filename, and nothing
 # derives a filename with the filter off.
 render filter-disabled html
-if block_classes "${work_dir}/filter-disabled.html" | grep -q 'foo'; then
+if grep -q 'foo' <<<"$(block_classes "${work_dir}/filter-disabled.html")"; then
 	report pass "filter-disabled: the block keeps its own language"
 else
 	report fail "filter-disabled: the block keeps its own language" \
@@ -238,7 +240,7 @@ fi
 # The other branch of the same pass inserts a class where the block had none,
 # which turns a bare block into a highlighted one.
 render filter-disabled-no-language html
-if block_classes "${work_dir}/filter-disabled-no-language.html" | grep -q 'default'; then
+if grep -q 'default' <<<"$(block_classes "${work_dir}/filter-disabled-no-language.html")"; then
 	report fail "filter-disabled-no-language: the block gains no class" \
 		"no default class on the block"
 else
@@ -262,7 +264,7 @@ fi
 # A render with no derived name to build reads no label either, whatever the
 # format, so the pass has no reader there.
 render auto-filename-off html
-if block_classes "${work_dir}/auto-filename-off.html" | grep -q 'foo'; then
+if grep -q 'foo' <<<"$(block_classes "${work_dir}/auto-filename-off.html")"; then
 	report pass "auto-filename-off: the block keeps its own language"
 else
 	report fail "auto-filename-off: the block keeps its own language" \
@@ -282,9 +284,9 @@ fi
 # language the author wrote. Without this, the two tests above would stay green
 # if the gate ever closed on a render it should let through.
 render language-relabelled html
-if block_classes "${work_dir}/language-relabelled.html" | grep -q 'default foo' &&
+if grep -q 'default foo' <<<"$(block_classes "${work_dir}/language-relabelled.html")" &&
 	[ "$(count_auto_windows "${work_dir}/language-relabelled.html")" -eq 1 ] &&
-	block_wrappers "${work_dir}/language-relabelled.html" | grep -q 'data-filename="foo"'; then
+	grep -q 'data-filename="foo"' <<<"$(block_wrappers "${work_dir}/language-relabelled.html")"; then
 	report pass "language-relabelled: the block is relabelled and framed"
 else
 	report fail "language-relabelled: the block is relabelled and framed" \
@@ -379,7 +381,7 @@ fi
 # document still renders rather than stopping.
 # The unreadable schema is a finding in strict mode, so this render clears it.
 mv "${work_dir}/_extensions/code-window/_schema.yml" "${work_dir}/schema.yml.aside"
-QUARTO_SCHEMA_STRICT= render wrapper-default typst
+QUARTO_SCHEMA_STRICT='' render wrapper-default typst
 mv "${work_dir}/schema.yml.aside" "${work_dir}/_extensions/code-window/_schema.yml"
 
 if grep -q '^#code-window(' "${work_dir}/wrapper-default.typ"; then
@@ -441,7 +443,7 @@ extensions:\
       skylighting: [false]/' \
 	"${work_dir}/hotfix-default.qmd" >"${work_dir}/hotfix-list.qmd"
 # A list is a wrong type on purpose, so this render clears strict mode.
-QUARTO_SCHEMA_STRICT= render hotfix-list typst
+QUARTO_SCHEMA_STRICT='' render hotfix-list typst
 if ! grep -q '// skylighting-typst-fix override' "${work_dir}/hotfix-list.typ"; then
 	report pass "hotfix-list: a list value is read as text, not as a map"
 else
@@ -474,7 +476,7 @@ fi
 # the hot-fix stays on.
 hotfix_project schema-missing
 rm "${work_dir}/hotfix-schema-missing/_extensions/code-window/_schema.yml"
-QUARTO_SCHEMA_STRICT= render hotfix-schema-missing typst
+QUARTO_SCHEMA_STRICT='' render hotfix-schema-missing typst
 if grep -q '// skylighting-typst-fix override' "${work_dir}/hotfix-schema-missing/hotfix-default.typ"; then
 	report pass "hotfix-schema-missing: the hot-fix defaults fall back without a schema"
 else
@@ -729,7 +731,7 @@ else
 fi
 
 # Inline code in the title takes the same box as inline code anywhere else.
-if grep -F '#theorem(title: [A title with #emph[emphasis]' "${work_dir}/theorem-title.typ" | grep -q 'box(fill:'; then
+if grep -q 'box(fill:' <<<"$(grep -F '#theorem(title: [A title with #emph[emphasis]' "${work_dir}/theorem-title.typ")"; then
 	report pass "theorem-title: inline code in the title is boxed"
 else
 	report fail "theorem-title: inline code in the title is boxed" \
@@ -822,7 +824,7 @@ fi
 
 # The language pass runs for a labelled block and keeps its label, or the
 # label would read "foo".
-if block_wrappers "${forced_html}" | grep -q 'data-filename="Shell"'; then
+if grep -q 'data-filename="Shell"' <<<"$(block_wrappers "${forced_html}")"; then
 	report pass "auto-label-forced: a labelled block in an unknown language is framed"
 else
 	report fail "auto-label-forced: a labelled block in an unknown language is framed" \
@@ -847,15 +849,15 @@ render language-not-first html
 not_first_html="${work_dir}/language-not-first.html"
 named_bash="$(block_wrappers "${not_first_html}" | grep -c 'data-filename="bash"' || true)"
 if [ "${named_bash}" -eq 2 ] &&
-	! block_classes "${not_first_html}" | grep -q 'default.*bash'; then
+	! grep -q 'default.*bash' <<<"$(block_classes "${not_first_html}")"; then
 	report pass "language-not-first: a later language class names and highlights the block"
 else
 	report fail "language-not-first: a later language class names and highlights the block" \
 		"two wrappers with data-filename=\"bash\" and no default class before bash, got ${named_bash}"
 fi
 
-if block_wrappers "${not_first_html}" | grep -q 'data-filename="default"' &&
-	block_wrappers "${not_first_html}" | grep -q 'data-filename="foo"' &&
+if grep -q 'data-filename="default"' <<<"$(block_wrappers "${not_first_html}")" &&
+	grep -q 'data-filename="foo"' <<<"$(block_wrappers "${not_first_html}")" &&
 	[ "$(block_classes "${not_first_html}" | grep -c 'numberSource')" -eq 3 ]; then
 	report pass "language-not-first: a numbered block with no language keeps its numbers"
 else
@@ -1142,6 +1144,57 @@ if items_have_targets annotation-layout-no-skylighting "false false false"; then
 else
 	report fail "annotation-layout-no-skylighting: no item links to a code line" \
 		"has-target: false for items 1, 2 and 3"
+fi
+
+render line-numbers html
+
+browser="${CHROME_PATH:-${QUARTO_CHROMIUM:-}}"
+if [ -z "${browser}" ]; then
+	browser="$(find "${HOME}/Library/Caches/ms-playwright" "${HOME}/.cache/ms-playwright" \
+		-type f \( -name chrome-headless-shell -o -name headless_shell \) 2>/dev/null | head -n 1 || true)"
+fi
+
+# Quarto puts the numbers of a block in a left margin of 3em, and the window
+# clips them when the margin is lost. Only a browser can say which rule wins.
+probe='<script>addEventListener("load",()=>{document.title=[...document.querySelectorAll(".code-with-filename pre.numberSource")].map(p=>{const s=getComputedStyle(p);return Math.round(parseFloat(s.marginLeft)/parseFloat(s.fontSize))}).join(" ")})</script>'
+awk -v probe="${probe}" '{ sub(/<\/body>/, probe "</body>"); print }' \
+	"${work_dir}/line-numbers.html" >"${work_dir}/line-numbers-probe.html"
+margins="$("${browser}" --headless --use-mock-keychain --virtual-time-budget=5000 \
+	--dump-dom "file://${work_dir}/line-numbers-probe.html" 2>/dev/null |
+	grep -o '<title>[^<]*' || true)"
+if [ "${margins}" = "<title>3 3" ]; then
+	report pass "line-numbers: the numbered blocks keep a left margin of 3em"
+else
+	report fail "line-numbers: the numbered blocks keep a left margin of 3em" \
+		"margins of 3 and 3em, read by a Chromium browser (found '${browser}'), got '${margins#<title>}'"
+fi
+
+render line-numbers typst
+if command -v pdftotext >/dev/null 2>&1; then
+	pdftotext -layout "${work_dir}/line-numbers.pdf" "${work_dir}/line-numbers.txt"
+	# The first block has plain lines, the second an annotated first line.
+	for first_line in "import math" "import cmath"; do
+		if grep -q "^ *1 *${first_line}" "${work_dir}/line-numbers.txt"; then
+			report pass "line-numbers: the number sits on the line of '${first_line}'"
+		else
+			report fail "line-numbers: the number sits on the line of '${first_line}'" \
+				"a line of line-numbers.pdf with 1 and then ${first_line}"
+		fi
+	done
+else
+	report fail "line-numbers: the page text can be read" \
+		"pdftotext on PATH (brew install poppler)"
+fi
+
+# The page text colour is light here and the code surface is light too, so the
+# numbers are read off the glyphs: nothing else on the page is black.
+render line-numbers-dark typst
+compile_svg line-numbers-dark
+if [ "$(count_in "${work_dir}/line-numbers-dark.svg" 'fill="#000000"')" -eq 3 ]; then
+	report pass "line-numbers-dark: the numbers contrast with the code surface"
+else
+	report fail "line-numbers-dark: the numbers contrast with the code surface" \
+		"three black glyphs in line-numbers-dark.svg"
 fi
 
 # ============================================================================
