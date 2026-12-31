@@ -123,16 +123,15 @@ show raw.line: it => {
 local _inline_box_style = 'inset: (x: 3pt, y: 0pt), outset: (y: 3pt), '
     .. 'radius: 2pt, stroke: none)['
 
---- Typst box for inline code when a filter cannot read the highlight method.
---- Native code is a raw element, and takes a colour mixed from the page. Code
---- that Skylighting highlighted is styled text, and takes the background of its
---- style, because its text colour comes from that style too. A style that has
---- the colour of the page gives a box that nobody sees, so it counts as none.
+--- Typst box for inline code that Skylighting highlights, when a filter cannot
+--- read the style. The box takes the background of the style, because the text
+--- takes its colours from the style too. Without a background, the box takes a
+--- colour mixed from the page.
 local INLINE_CODE_BOX = [==[
 #let _cw-inline-code(body) = context {
   let bg = _cw-page-bg()
-  let style-fill = if body.func() != raw { _cw-style-fill() }
-  let fill = if style-fill not in (none, rgb(bg)) { style-fill } else { color.mix((_cw-fg(bg), 10%), (bg, 90%)) }
+  let style-fill = _cw-style-fill()
+  let fill = if style-fill != none { style-fill } else { color.mix((_cw-fg(bg), 10%), (bg, 90%)) }
   box(fill: fill, ]==] .. _inline_box_style .. '#body]\n}\n'
 
 --- Build the Typst code that draws the annotation markers and, when a filter
@@ -164,18 +163,29 @@ local function build_annotation_support()
   return RAW_LINE_HEADER .. '#' .. RAW_LINE_RULE
 end
 
+--- Check whether the metadata leaves the highlighting to Typst or turns it off.
+--- Skylighting writes no function in such a document.
+--- @param meta pandoc.Meta
+--- @return boolean
+local function has_native_highlighting(meta)
+  local method = meta['syntax-highlighting'] or meta['highlight-style']
+  local name = method and pandoc.utils.stringify(method)
+  return name == 'idiomatic' or name == 'none'
+end
+
 --- Process inline Code for Typst format.
 --- Puts the Code element in a box that carries the theme background colour.
 --- The element itself stays in the document, so Pandoc highlights it and
 --- writes the token definitions for it.
 --- @param el pandoc.Code Inline code element
+--- @param is_native boolean Whether the metadata asks for native highlighting
 --- @return pandoc.Inlines The boxed code
-local function process_typst_inline(el)
+local function process_typst_inline(el, is_native)
   local hm = PANDOC_WRITER_OPTIONS and PANDOC_WRITER_OPTIONS.highlight_method
   local bg = hm and hm['background-color']
   local opening, closing
 
-  if hm == nil then
+  if hm == nil and not is_native then
     opening = '#_cw-inline-code['
     closing = ']'
   elseif type(bg) == 'string' then
@@ -235,7 +245,10 @@ local function process_inline_code(doc)
   if not quarto.doc.is_format('typst') or not _inline_code_background then
     return doc
   end
-  doc.blocks = doc.blocks:walk({ Code = process_typst_inline })
+  local is_native = has_native_highlighting(doc.meta)
+  doc.blocks = doc.blocks:walk({
+    Code = function(el) return process_typst_inline(el, is_native) end,
+  })
   return doc
 end
 

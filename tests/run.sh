@@ -1132,7 +1132,7 @@ box_contrasts() {
 # The text takes its colour from the highlight style, and Quarto 2 does not
 # give the filter that style. The fixture has two boxes and no other text.
 if command -v q2 >/dev/null 2>&1; then
-	for style in github-dark github idiomatic none; do
+	for style in github-dark github tango idiomatic none; do
 		name="inline-code-contrast-${style}"
 		sed "s/github-dark/${style}/" "${work_dir}/inline-code-contrast.qmd" >"${work_dir}/${name}.qmd"
 		contrasts="a failed render"
@@ -1147,6 +1147,16 @@ if command -v q2 >/dev/null 2>&1; then
 				"two ratios of 4.5 or more, got ${contrasts//$'\n'/ and }"
 		fi
 	done
+
+	# This style gives normal text no colour, so the text says nothing about
+	# the style that wrote it.
+	style_boxes="$(count_in "${work_dir}/inline-code-contrast-tango.svg" '<path fill="#f8f8f8"')"
+	if [ "${style_boxes}" -eq 2 ]; then
+		report pass "inline-code-contrast-tango: the boxes take the background of the style"
+	else
+		report fail "inline-code-contrast-tango: the boxes take the background of the style" \
+			"two boxes with fill=\"#f8f8f8\", got ${style_boxes}"
+	fi
 else
 	printf 'skip  inline-code-contrast: q2 is not on PATH\n'
 fi
