@@ -119,7 +119,24 @@ show raw.line: it => {
 }
 ]==]
 
---- Build the Typst code that draws the annotation markers.
+--- Shape of the box that holds inline code, after its fill.
+local _inline_box_style = 'inset: (x: 3pt, y: 0pt), outset: (y: 3pt), '
+    .. 'radius: 2pt, stroke: none)['
+
+--- Typst box for inline code when a filter cannot read the highlight method.
+--- Native code is a raw element, and takes a colour mixed from the page. Code
+--- that Skylighting highlighted is styled text, and takes the background of its
+--- style, because its text colour comes from that style too. A style that has
+--- the colour of the page gives a box that nobody sees, so it counts as none.
+local INLINE_CODE_BOX = [==[
+#let _cw-inline-code(body) = context {
+  let bg = _cw-page-bg()
+  let style-fill = if body.func() != raw { _cw-style-fill() }
+  let fill = if style-fill not in (none, rgb(bg)) { style-fill } else { color.mix((_cw-fg(bg), 10%), (bg, 90%)) }
+  box(fill: fill, ]==] .. _inline_box_style .. '#body]\n}\n'
+
+--- Build the Typst code that draws the annotation markers and, when a filter
+--- cannot read the highlight method, the box of inline code.
 --- The writer highlights with Skylighting when the highlight method is a style,
 --- and leaves the code to Typst when it is a name such as "idiomatic". When a
 --- filter cannot read the method, the code covers both cases:
@@ -134,6 +151,7 @@ local function build_annotation_support()
   local hm = PANDOC_WRITER_OPTIONS and PANDOC_WRITER_OPTIONS.highlight_method
   if hm == nil then
     return '#let _cw-style-fill() = Skylighting(()).at("fill", default: none)\n'
+      .. INLINE_CODE_BOX
       .. build_skylighting_override('_cw-style-fill()',
         '\n    if annot-data != none { annot-data.bg-colour = _cw-style-fill() }')
       .. RAW_LINE_HEADER .. '#show raw.where(block: true): code => {\n' .. RAW_LINE_RULE .. 'code\n}\n'
@@ -146,10 +164,6 @@ local function build_annotation_support()
   return RAW_LINE_HEADER .. '#' .. RAW_LINE_RULE
 end
 
---- Shape of the box that holds inline code, after its fill.
-local _inline_box_style = 'inset: (x: 3pt, y: 0pt), outset: (y: 3pt), '
-    .. 'radius: 2pt, stroke: none)['
-
 --- Process inline Code for Typst format.
 --- Puts the Code element in a box that carries the theme background colour.
 --- The element itself stays in the document, so Pandoc highlights it and
@@ -161,7 +175,10 @@ local function process_typst_inline(el)
   local bg = hm and hm['background-color']
   local opening, closing
 
-  if type(bg) == 'string' then
+  if hm == nil then
+    opening = '#_cw-inline-code['
+    closing = ']'
+  elseif type(bg) == 'string' then
     opening = string.format('#box(fill: rgb("%s"), ', bg) .. _inline_box_style
     closing = ']'
   else

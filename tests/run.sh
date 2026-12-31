@@ -1103,6 +1103,55 @@ else
 fi
 
 # ============================================================================
+# Inline code contrasts with its box under Quarto 2
+# ============================================================================
+
+# Print the contrast ratio (WCAG) of each box and the first glyph in it, one
+# per line. Typst writes a mixed grey as oklab(L% a b), and the luminance of a
+# grey is the cube of L. The first path is the page.
+# $1 SVG file.
+box_contrasts() {
+	grep -o '<path fill="[^"]*"\|<use [^>]*fill="[^"]*"' "$1" | awk '
+		function channel(hex, i, v) {
+			v = (index("0123456789abcdef", substr(hex, i, 1)) - 1) * 16
+			v = (v + index("0123456789abcdef", substr(hex, i + 1, 1)) - 1) / 255
+			return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ^ 2.4
+		}
+		function luminance(colour) {
+			if (colour ~ /^oklab/) return (substr(colour, 7) / 100) ^ 3
+			return 0.2126 * channel(colour, 2) + 0.7152 * channel(colour, 4) + 0.0722 * channel(colour, 6)
+		}
+		{ colour = $0; sub(/.*fill="/, "", colour); sub(/".*/, "", colour) }
+		/^<path/ { box = luminance(colour); waiting = ++paths > 1; next }
+		waiting {
+			ratio = (luminance(colour) + 0.05) / (box + 0.05); waiting = 0
+			printf "%.1f\n", (ratio < 1 ? 1 / ratio : ratio)
+		}'
+}
+
+# The text takes its colour from the highlight style, and Quarto 2 does not
+# give the filter that style. The fixture has two boxes and no other text.
+if command -v q2 >/dev/null 2>&1; then
+	for style in github-dark github idiomatic none; do
+		name="inline-code-contrast-${style}"
+		sed "s/github-dark/${style}/" "${work_dir}/inline-code-contrast.qmd" >"${work_dir}/${name}.qmd"
+		contrasts="a failed render"
+		if q2 render "${work_dir}/${name}.qmd" --to typst </dev/null >"${work_dir}/${name}.log" 2>&1; then
+			compile_svg "${name}"
+			contrasts="$(box_contrasts "${work_dir}/${name}.svg")"
+		fi
+		if awk '$1 >= 4.5 { ok++ } END { exit !(NR == 2 && ok == 2) }' <<<"${contrasts}"; then
+			report pass "${name}: the text contrasts with its box under Quarto 2"
+		else
+			report fail "${name}: the text contrasts with its box under Quarto 2" \
+				"two ratios of 4.5 or more, got ${contrasts//$'\n'/ and }"
+		fi
+	done
+else
+	printf 'skip  inline-code-contrast: q2 is not on PATH\n'
+fi
+
+# ============================================================================
 # An annotation marker stays on its line, and the links need no query
 # ============================================================================
 
