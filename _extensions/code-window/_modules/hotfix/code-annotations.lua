@@ -6,11 +6,6 @@
 --- Scans CodeBlock elements for inline annotation markers (e.g. # <1>, // <2>)
 --- and provides utilities for converting annotations to Typst output.
 
-local log = require(
-  quarto.utils.resolve_path('_vendor/quarto-lua-modules/logging.lua'):gsub('%.lua$', ''))
-
-local warned_no_typst_writer = false
-
 -- ============================================================================
 -- LANGUAGE COMMENT CHARACTERS
 -- ============================================================================
@@ -207,34 +202,54 @@ local function is_annotation_ordered_list(block)
   return block and block.t == 'OrderedList'
 end
 
---- Convert an OrderedList to Typst annotation item RawBlocks.
+--- Put Typst code before and after blocks, inside the first and last paragraph
+--- where there is one. A paragraph of its own would add a paragraph break, and
+--- the text would leave the row of its marker.
+--- @param blocks pandoc.Blocks
+--- @param opening string
+--- @param closing string
+--- @return pandoc.Blocks
+local function enclose_in_typst(blocks, opening, closing)
+  local function is_text(block)
+    return block ~= nil and (block.t == 'Plain' or block.t == 'Para')
+  end
+  if is_text(blocks[1]) then
+    blocks[1].content:insert(1, pandoc.RawInline('typst', opening))
+  else
+    blocks:insert(1, pandoc.RawBlock('typst', opening))
+  end
+  if is_text(blocks[#blocks]) then
+    blocks[#blocks].content:insert(pandoc.RawInline('typst', closing))
+  else
+    blocks:insert(pandoc.RawBlock('typst', closing))
+  end
+  return blocks
+end
+
+--- Convert an OrderedList to Typst annotation items.
 --- Each list item becomes a
 --- #code-window-annotation-item(block-id, n, has-target: <bool>)[...] call.
+--- Where a filter cannot write Typst itself, the blocks of the item stay in the
+--- document between the start and the end of the call.
 --- @param ol pandoc.OrderedList The ordered list to convert
 --- @param wrapper_prefix string Prefix for the Typst function name
 --- @param block_id integer Unique block identifier for bidirectional linking
 --- @param targets table<integer, boolean> Annotation numbers that a code line labels
---- @return pandoc.List List of RawBlock elements
+--- @return pandoc.List List of blocks
 local function ordered_list_to_typst_blocks(ol, wrapper_prefix, block_id, targets)
-  local blocks = {}
+  local blocks = pandoc.List()
   local start = ol.listAttributes and ol.listAttributes.start or 1
   for i, item in ipairs(ol.content) do
     local annot_num = start + i - 1
     local content_blocks = pandoc.Blocks(item)
+    local opening = string.format('#%s-annotation-item(%d, %d, has-target: %s)[',
+      wrapper_prefix, block_id, annot_num, tostring(targets[annot_num] == true))
     local ok, rendered = pcall(pandoc.write, pandoc.Pandoc(content_blocks), 'typst')
-    if not ok then
-      if not warned_no_typst_writer then
-        warned_no_typst_writer = true
-        log.log_warning('code-window',
-          'Typst annotations are not available under this Quarto; the annotations stay a plain list.')
-      end
-      return { ol }
+    if ok then
+      blocks:insert(pandoc.RawBlock('typst', opening .. rendered:gsub('%s+$', '') .. ']'))
+    else
+      blocks:extend(enclose_in_typst(content_blocks, opening, ']'))
     end
-    rendered = rendered:gsub('%s+$', '')
-    table.insert(blocks, pandoc.RawBlock('typst', string.format(
-      '#%s-annotation-item(%d, %d, has-target: %s)[%s]',
-      wrapper_prefix, block_id, annot_num, tostring(targets[annot_num] == true), rendered
-    )))
   end
   return blocks
 end

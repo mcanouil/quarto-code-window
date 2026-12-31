@@ -1063,6 +1063,46 @@ else
 fi
 
 # ============================================================================
+# Annotated blocks compile under Quarto 2
+# ============================================================================
+
+# Quarto 2 gives a filter no Typst writer and no highlight style. The render
+# compiles the PDF, so a missing or repeated label on a code line or on a list
+# item fails it. The markers are counted in the page text, because a marker
+# that is never drawn leaves nothing to fail on.
+# $1 base name of the fixture in the work directory.
+q2_annotated_blocks() {
+	local dir="${work_dir}/q2-$1" items markers
+	mkdir -p "${dir}"
+	cp -R "${work_dir}/_extensions" "${dir}/_extensions"
+	cp "${work_dir}/$1.qmd" "${dir}/doc.qmd"
+	if ! q2 render "${dir}/doc.qmd" --to typst </dev/null >"${dir}/render.log" 2>&1; then
+		report fail "$1: the annotated blocks compile under Quarto 2" \
+			"exit 0, got: $(grep -m 1 '^error' "${dir}/render.log" || true)"
+		return
+	fi
+	items="$(grep -c '#code-window-annotation-item([12], [12], has-target: true)\[' "${dir}/doc.typ" || true)"
+	markers="$(pdftotext -layout "${dir}/doc.pdf" - |
+		grep -c -E '(import os|getcwd\(\)|shift\(value\):|value \+ 1|return moved) +[12]$' || true)"
+	if [ "${items}" -eq 4 ] && [ "${markers}" -eq 5 ]; then
+		report pass "$1: the annotated blocks compile under Quarto 2"
+	else
+		report fail "$1: the annotated blocks compile under Quarto 2" \
+			"4 linked items and 5 lines that end with one marker, got ${items} and ${markers}"
+	fi
+}
+
+if command -v q2 >/dev/null 2>&1 && command -v pdftotext >/dev/null 2>&1; then
+	q2_annotated_blocks annotated-blocks
+	sed 's/^    keep-typ: true$/    keep-typ: true\
+    syntax-highlighting: idiomatic/' \
+		"${work_dir}/annotated-blocks.qmd" >"${work_dir}/annotated-blocks-native.qmd"
+	q2_annotated_blocks annotated-blocks-native
+else
+	printf 'skip  annotated-blocks: q2 or pdftotext is not on PATH\n'
+fi
+
+# ============================================================================
 # An annotation marker stays on its line, and the links need no query
 # ============================================================================
 

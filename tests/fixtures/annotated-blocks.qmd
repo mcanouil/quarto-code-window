@@ -1,0 +1,29 @@
+---
+title: "Annotated blocks"
+filters:
+  - code-window
+format:
+  typst:
+    keep-typ: true
+---
+
+```{.python filename="first.py"}
+import os # <1>
+path = os.getcwd() # <2>
+```
+
+1. Import `os`.
+2. Read the *working* directory.
+
+```{.python code-window-enabled="false"}
+def shift(value): # <1>
+    moved = value + 1 # <1>
+    return moved # <2>
+```
+
+1. Take a value and move it.
+
+   Both lines have the same number.
+2. Return the result:
+
+   - as a number.
