@@ -125,13 +125,14 @@ local _inline_box_style = 'inset: (x: 3pt, y: 0pt), outset: (y: 3pt), '
 
 --- Typst box for inline code that Skylighting highlights, when a filter cannot
 --- read the style. The box takes the background of the style, because the text
---- takes its colours from the style too. Without a background, the box takes a
---- colour mixed from the page.
+--- takes its colours from the style too. Without a background, or with the
+--- colour of the page, the box takes a colour mixed from the page.
+--- Reason: Quarto 2 gives the github style a white background, Quarto 1 none.
 local INLINE_CODE_BOX = [==[
 #let _cw-inline-code(body) = context {
   let bg = _cw-page-bg()
   let style-fill = _cw-style-fill()
-  let fill = if style-fill != none { style-fill } else { color.mix((_cw-fg(bg), 10%), (bg, 90%)) }
+  let fill = if style-fill not in (none, rgb(bg)) { style-fill } else { color.mix((_cw-fg(bg), 10%), (bg, 90%)) }
   box(fill: fill, ]==] .. _inline_box_style .. '#body]\n}\n'
 
 --- Build the Typst code that draws the annotation markers and, when a filter

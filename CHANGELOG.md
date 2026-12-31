@@ -3,7 +3,7 @@
 ## Unreleased
 
 - fix: Annotated code blocks now compile in Typst under Quarto 2, with links between each code line and its annotation. (#125)
-- fix: Inline code in Typst under Quarto 2 now has the background of the highlight style, so it stays readable with a dark style. (#126)
+- fix: Inline code in Typst under Quarto 2 now stays readable with a dark style. Its box has the background of the highlight style, or a grey mixed from the page when the style has no background or the colour of the page. (#126)
 
 ## 1.12.1 (2026-12-23)
 

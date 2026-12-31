@@ -1157,6 +1157,15 @@ if command -v q2 >/dev/null 2>&1; then
 		report fail "inline-code-contrast-tango: the boxes take the background of the style" \
 			"two boxes with fill=\"#f8f8f8\", got ${style_boxes}"
 	fi
+
+	# Quarto 2 gives this style the white of the page. Only the page is white.
+	white_paths="$(count_in "${work_dir}/inline-code-contrast-github.svg" '<path fill="#ffffff"')"
+	if [ "${white_paths}" -eq 1 ]; then
+		report pass "inline-code-contrast-github: the boxes show on a white page"
+	else
+		report fail "inline-code-contrast-github: the boxes show on a white page" \
+			"one white path, the page, got ${white_paths}"
+	fi
 else
 	printf 'skip  inline-code-contrast: q2 is not on PATH\n'
 fi
