@@ -89,6 +89,9 @@ local function build_skylighting_override(style_fill, annotation_setup)
 ]==], style_fill, annotation_setup)
 end
 
+--- Comment above the line rule. Pandoc below looks for it, to add the rule once.
+local RAW_LINE_HEADER = '// idiomatic-mode annotation support for raw blocks\n'
+
 --- Show rule for annotation support in idiomatic mode, without its "#".
 --- When Skylighting is not available (idiomatic/native Typst highlighting),
 --- this rule reads _cw-annotations state and adds circled annotation markers
@@ -121,26 +124,26 @@ show raw.line: it => {
 --- and leaves the code to Typst when it is a name such as "idiomatic". When a
 --- filter cannot read the method, the code covers both cases:
 --- - The override reads the background from the Skylighting function that it
----   replaces. The body of a Typst function is not evaluated until the call,
----   so a document without that function still compiles.
+---   replaces, and has none when that function returns no plain block. The
+---   body of a Typst function is not evaluated until the call, so a document
+---   without that function still compiles.
 --- - The line rule applies in raw blocks only. Skylighting writes each token as
 ---   inline raw text, and each one is a raw line with the number 1.
 --- @return string Typst definitions
 local function build_annotation_support()
   local hm = PANDOC_WRITER_OPTIONS and PANDOC_WRITER_OPTIONS.highlight_method
   if hm == nil then
-    return '#let _cw-style-fill() = Skylighting(()).fill\n'
+    return '#let _cw-style-fill() = Skylighting(()).at("fill", default: none)\n'
       .. build_skylighting_override('_cw-style-fill()',
         '\n    if annot-data != none { annot-data.bg-colour = _cw-style-fill() }')
-      .. '// idiomatic-mode annotation support for raw blocks\n'
-      .. '#show raw.where(block: true): code => {\n' .. RAW_LINE_RULE .. 'code\n}\n'
+      .. RAW_LINE_HEADER .. '#show raw.where(block: true): code => {\n' .. RAW_LINE_RULE .. 'code\n}\n'
   end
 
   local bg = hm['background-color']
   if type(bg) == 'string' then
     return build_skylighting_override(string.format('rgb("%s")', bg), '')
   end
-  return '// idiomatic-mode annotation support for raw blocks\n#' .. RAW_LINE_RULE
+  return RAW_LINE_HEADER .. '#' .. RAW_LINE_RULE
 end
 
 --- Shape of the box that holds inline code, after its fill.

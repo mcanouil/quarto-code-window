@@ -237,7 +237,7 @@ end
 --- @param targets table<integer, boolean> Annotation numbers that a code line labels
 --- @return pandoc.List List of blocks
 local function ordered_list_to_typst_blocks(ol, wrapper_prefix, block_id, targets)
-  local blocks = {}
+  local blocks = pandoc.List()
   local start = ol.listAttributes and ol.listAttributes.start or 1
   for i, item in ipairs(ol.content) do
     local annot_num = start + i - 1
@@ -246,11 +246,9 @@ local function ordered_list_to_typst_blocks(ol, wrapper_prefix, block_id, target
       wrapper_prefix, block_id, annot_num, tostring(targets[annot_num] == true))
     local ok, rendered = pcall(pandoc.write, pandoc.Pandoc(content_blocks), 'typst')
     if ok then
-      table.insert(blocks, pandoc.RawBlock('typst', opening .. rendered:gsub('%s+$', '') .. ']'))
+      blocks:insert(pandoc.RawBlock('typst', opening .. rendered:gsub('%s+$', '') .. ']'))
     else
-      for _, block in ipairs(enclose_in_typst(content_blocks, opening, ']')) do
-        table.insert(blocks, block)
-      end
+      blocks:extend(enclose_in_typst(content_blocks, opening, ']'))
     end
   end
   return blocks
