@@ -23,9 +23,8 @@ end
 --- It replaces Quarto's patched function, so it sets the block width, inset,
 --- radius and stroke itself, and honours its fill parameter.
 --- @param style_fill string Typst expression for the background of the style
---- @param annotation_setup string Typst code that runs after annot-data is read
 --- @return string Typst #let Skylighting(...) definition
-local function build_skylighting_override(style_fill, annotation_setup)
+local function build_skylighting_override(style_fill)
   -- Quarto draws no frame around a block whose style has no background, so the
   -- override draws none either.
   local frameless = style_fill == 'none' and 'in-window or bgcolor == none' or 'in-window'
@@ -46,7 +45,10 @@ local function build_skylighting_override(style_fill, annotation_setup)
     let _fg = _cw-fg(_page-bg)
     let _border-colour = color.mix((_fg, 15%%), (_page-bg, 85%%))
     let in-window = _cw-in-window.get()
-    let annot-data = _cw-annotations.get()%s
+    let annot-data = _cw-annotations.get()
+    // The markers sit on the code surface too. The theme can change its fill, so
+    // the drawn fill replaces the bg-colour argument on purpose.
+    if annot-data != none { annot-data.bg-colour = bgcolor }
     let blocks = []
     let lnum = start - 1
     let seen-annotes = (:)
@@ -89,7 +91,7 @@ local function build_skylighting_override(style_fill, annotation_setup)
     )
   }
 }
-]==], style_fill, annotation_setup, frameless)
+]==], style_fill, frameless)
 end
 
 --- Comment above the line rule. Pandoc below looks for it, to add the rule once.
@@ -155,8 +157,7 @@ local function build_annotation_support()
   if hm == nil then
     return '#let _cw-style-fill() = Skylighting(()).at("fill", default: none)\n'
       .. INLINE_CODE_BOX
-      .. build_skylighting_override('_cw-style-fill()',
-        '\n    if annot-data != none { annot-data.bg-colour = _cw-style-fill() }')
+      .. build_skylighting_override('_cw-style-fill()')
       .. RAW_LINE_HEADER .. '#show raw.where(block: true): code => {\n' .. RAW_LINE_RULE .. 'code\n}\n'
   end
 
@@ -166,7 +167,7 @@ local function build_annotation_support()
   -- A style without a background has a null value here, and not nil.
   local bg = hm['background-color']
   local style_fill = type(bg) == 'string' and string.format('rgb("%s")', bg) or 'none'
-  return build_skylighting_override(style_fill, '')
+  return build_skylighting_override(style_fill)
 end
 
 --- Check whether the metadata leaves the highlighting to Typst or turns it off.

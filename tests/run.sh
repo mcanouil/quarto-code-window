@@ -1127,6 +1127,45 @@ else
 fi
 
 # ============================================================================
+# An annotation marker contrasts with the fill of the theme
+# ============================================================================
+
+# The first block has the background of the style. The other three have a dark
+# fill, a light fill and no fill. The marker is light on dark, dark on light,
+# and a middle grey without a background. The number in the list after each
+# block has that middle grey too.
+# $1 command of the engine. $2 name of the engine. $3 highlight style.
+# $4 marker colour on the background of the style.
+marker_follows_fill() {
+	local name="marker-colour-$1-$3" strokes
+	sed "s/arrow/$3/" "${work_dir}/marker-colour.qmd" >"${work_dir}/${name}.qmd"
+	if ! "$1" render "${work_dir}/${name}.qmd" --to typst </dev/null >"${work_dir}/${name}.log" 2>&1; then
+		report fail "${name}: the markers contrast with the fill under $2" \
+			"exit 0, got: $(grep -m 1 -i '^error' "${work_dir}/${name}.log" || true)"
+		return
+	fi
+	compile_svg "${name}"
+	strokes="$(grep -o 'stroke="#\(c8c8c8\|3c3c3c\|787878\)"' "${work_dir}/${name}.svg" |
+		cut -d '"' -f 2 | tr '\n' ' ' || true)"
+	if [ "${strokes}" = "$4 #787878 #c8c8c8 #787878 #3c3c3c #787878 #787878 #787878 " ]; then
+		report pass "${name}: the markers contrast with the fill under $2"
+	else
+		report fail "${name}: the markers contrast with the fill under $2" \
+			"$4, #c8c8c8, #3c3c3c and #787878, each before a #787878, got: ${strokes}"
+	fi
+}
+
+# The first style of each pair has a background, and the second has none.
+marker_follows_fill quarto "Quarto 1" arrow "#3c3c3c"
+marker_follows_fill quarto "Quarto 1" github "#787878"
+if command -v q2 >/dev/null 2>&1; then
+	marker_follows_fill q2 "Quarto 2" arrow "#3c3c3c"
+	marker_follows_fill q2 "Quarto 2" pygments "#787878"
+else
+	printf 'skip  marker-colour: q2 is not on PATH\n'
+fi
+
+# ============================================================================
 # Inline code contrasts with its box under Quarto 2
 # ============================================================================
 
