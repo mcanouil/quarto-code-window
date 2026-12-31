@@ -47,7 +47,7 @@ local function build_skylighting_override(style_fill)
     let in-window = _cw-in-window.get()
     let annot-data = _cw-annotations.get()
     // The markers sit on the code surface too. The theme can change its fill, so
-    // the drawn fill replaces the bg-colour that the window passes.
+    // the drawn fill replaces the bg-colour argument on purpose.
     if annot-data != none { annot-data.bg-colour = bgcolor }
     let blocks = []
     let lnum = start - 1
