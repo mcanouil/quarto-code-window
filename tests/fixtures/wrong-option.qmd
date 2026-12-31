@@ -1,0 +1,14 @@
+---
+title: "Wrong option"
+filters:
+  - code-window
+extensions:
+  code-window:
+    style: triangle
+    lines-label: 12
+format: html
+---
+
+```{.python filename="kept.py"}
+print("kept")
+```

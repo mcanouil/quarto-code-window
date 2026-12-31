@@ -1171,6 +1171,39 @@ else
 fi
 
 # ============================================================================
+# A wrong option gives a warning, and the page is still written
+# ============================================================================
+
+# An error in the log ends a Quarto 2 render with exit status 1, and lets a
+# Quarto 1 render end with 0. Both engines must therefore show a warning. The
+# findings are the point here, so the render clears strict mode.
+# $1 command of the engine. $2 name of the engine.
+wrong_option_warns() {
+	local dir="${work_dir}/wrong-option-$1" status=0
+	mkdir -p "${dir}"
+	cp -R "${work_dir}/_extensions" "${dir}/_extensions"
+	cp "${work_dir}/wrong-option.qmd" "${dir}/"
+	QUARTO_SCHEMA_STRICT='' "$1" render "${dir}/wrong-option.qmd" --to html \
+		</dev/null >"${dir}/render.log" 2>&1 || status=$?
+	if [ "${status}" -eq 0 ] &&
+		grep -q -E '^(\(W\)|Warning).* style: must be one of' "${dir}/render.log" &&
+		grep -q -E '^(\(W\)|Warning).* lines-label: must be of type' "${dir}/render.log" &&
+		grep -q 'kept\.py' "${dir}/wrong-option.html"; then
+		report pass "wrong-option: $2 warns and writes the page"
+	else
+		report fail "wrong-option: $2 warns and writes the page" \
+			"exit 0, a warning for style and one for lines-label, and kept.py in the page, got exit ${status}"
+	fi
+}
+
+wrong_option_warns quarto "Quarto 1"
+if command -v q2 >/dev/null 2>&1; then
+	wrong_option_warns q2 "Quarto 2"
+else
+	printf 'skip  wrong-option: q2 is not on PATH\n'
+fi
+
+# ============================================================================
 # An annotation marker stays on its line, and the links need no query
 # ============================================================================
 
