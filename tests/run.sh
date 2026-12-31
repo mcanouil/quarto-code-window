@@ -1086,7 +1086,7 @@ fi
 # item fails it. The markers are counted in the page text, because a marker
 # that is never drawn leaves nothing to fail on.
 # $1 command of the engine. $2 name of the engine. $3 highlight style.
-annotated_blocks() {
+annotated_blocks_compile() {
 	local name="annotated-blocks-$3" dir="${work_dir}/annotated-blocks-$1-$3" items markers
 	mkdir -p "${dir}"
 	cp -R "${work_dir}/_extensions" "${dir}/_extensions"
@@ -1110,9 +1110,9 @@ annotated_blocks() {
 
 if command -v pdftotext >/dev/null 2>&1; then
 	for style in arrow github pygments idiomatic; do
-		annotated_blocks quarto "Quarto 1" "${style}"
+		annotated_blocks_compile quarto "Quarto 1" "${style}"
 		if command -v q2 >/dev/null 2>&1; then
-			annotated_blocks q2 "Quarto 2" "${style}"
+			annotated_blocks_compile q2 "Quarto 2" "${style}"
 		else
 			printf 'skip  annotated-blocks-%s: q2 is not on PATH\n' "${style}"
 		fi

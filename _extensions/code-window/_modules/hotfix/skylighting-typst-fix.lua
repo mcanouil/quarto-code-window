@@ -23,10 +23,12 @@ end
 --- It replaces Quarto's patched function, so it sets the block width, inset,
 --- radius and stroke itself, and honours its fill parameter.
 --- @param style_fill string Typst expression for the background of the style
---- @param frameless string Typst condition for a block with no frame of its own
 --- @param annotation_setup string Typst code that runs after annot-data is read
 --- @return string Typst #let Skylighting(...) definition
-local function build_skylighting_override(style_fill, frameless, annotation_setup)
+local function build_skylighting_override(style_fill, annotation_setup)
+  -- Quarto draws no frame around a block whose style has no background, so the
+  -- override draws none either.
+  local frameless = style_fill == 'none' and 'in-window or bgcolor == none' or 'in-window'
   return string.format([==[
 // skylighting-typst-fix override
 #let Skylighting(
@@ -153,7 +155,7 @@ local function build_annotation_support()
   if hm == nil then
     return '#let _cw-style-fill() = Skylighting(()).at("fill", default: none)\n'
       .. INLINE_CODE_BOX
-      .. build_skylighting_override('_cw-style-fill()', 'in-window',
+      .. build_skylighting_override('_cw-style-fill()',
         '\n    if annot-data != none { annot-data.bg-colour = _cw-style-fill() }')
       .. RAW_LINE_HEADER .. '#show raw.where(block: true): code => {\n' .. RAW_LINE_RULE .. 'code\n}\n'
   end
@@ -161,13 +163,10 @@ local function build_annotation_support()
   if type(hm) == 'string' then
     return RAW_LINE_HEADER .. '#' .. RAW_LINE_RULE
   end
+  -- A style without a background has a null value here, and not nil.
   local bg = hm['background-color']
-  if type(bg) == 'string' then
-    return build_skylighting_override(string.format('rgb("%s")', bg), 'in-window', '')
-  end
-  -- A style without a background has a null value here, and not nil. Quarto
-  -- draws no frame around such a block, so the override draws none either.
-  return build_skylighting_override('none', 'in-window or bgcolor == none', '')
+  local style_fill = type(bg) == 'string' and string.format('rgb("%s")', bg) or 'none'
+  return build_skylighting_override(style_fill, '')
 end
 
 --- Check whether the metadata leaves the highlighting to Typst or turns it off.
