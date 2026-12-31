@@ -1109,14 +1109,18 @@ annotated_blocks_compile() {
 }
 
 if command -v pdftotext >/dev/null 2>&1; then
-	for style in arrow github pygments idiomatic; do
+	# Each list has a style with a background, one without, and native code.
+	# Quarto 2 gives github a white background.
+	for style in arrow github idiomatic; do
 		annotated_blocks_compile quarto "Quarto 1" "${style}"
-		if command -v q2 >/dev/null 2>&1; then
-			annotated_blocks_compile q2 "Quarto 2" "${style}"
-		else
-			printf 'skip  annotated-blocks-%s: q2 is not on PATH\n' "${style}"
-		fi
 	done
+	if command -v q2 >/dev/null 2>&1; then
+		for style in arrow pygments idiomatic; do
+			annotated_blocks_compile q2 "Quarto 2" "${style}"
+		done
+	else
+		printf 'skip  annotated-blocks: q2 is not on PATH\n'
+	fi
 else
 	report fail "annotated-blocks: the page text can be read" \
 		"pdftotext on PATH (brew install poppler)"
