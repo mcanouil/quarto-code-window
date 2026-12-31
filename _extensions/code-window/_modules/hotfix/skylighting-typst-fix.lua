@@ -46,7 +46,8 @@ local function build_skylighting_override(style_fill)
     let _border-colour = color.mix((_fg, 15%%), (_page-bg, 85%%))
     let in-window = _cw-in-window.get()
     let annot-data = _cw-annotations.get()
-    // The markers sit on the code surface too, whose fill the theme can change.
+    // The markers sit on the code surface too. The theme can change its fill, so
+    // the drawn fill replaces the bg-colour that the window passes.
     if annot-data != none { annot-data.bg-colour = bgcolor }
     let blocks = []
     let lnum = start - 1
