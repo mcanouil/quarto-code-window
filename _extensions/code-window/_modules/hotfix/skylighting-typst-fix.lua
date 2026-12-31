@@ -22,14 +22,10 @@ end
 --- Build a Skylighting override that draws annotation markers.
 --- It replaces Quarto's patched function, so it sets the block width, inset,
 --- radius and stroke itself, and honours its fill parameter.
---- @return string|nil Typst #let Skylighting(...) definition, or nil
-local function build_skylighting_override()
-  local hm = PANDOC_WRITER_OPTIONS and PANDOC_WRITER_OPTIONS.highlight_method
-  if not hm then return nil end
-
-  local bg = hm['background-color']
-  if not bg or type(bg) ~= 'string' then return nil end
-
+--- @param style_fill string Typst expression for the background of the style
+--- @param annotation_setup string Typst code that runs after annot-data is read
+--- @return string Typst #let Skylighting(...) definition
+local function build_skylighting_override(style_fill, annotation_setup)
   return string.format([==[
 // skylighting-typst-fix override
 #let Skylighting(
@@ -42,12 +38,12 @@ local function build_skylighting_override()
 
   context {
     let theme-fill = (_cw-theme-defaults + _cw-theme.get()).fill
-    let bgcolor = if theme-fill != auto { theme-fill } else if fill != none { fill } else { rgb("%s") }
+    let bgcolor = if theme-fill != auto { theme-fill } else if fill != none { fill } else { %s }
     let _page-bg = _cw-page-bg()
     let _fg = _cw-fg(_page-bg)
     let _border-colour = color.mix((_fg, 15%%), (_page-bg, 85%%))
     let in-window = _cw-in-window.get()
-    let annot-data = _cw-annotations.get()
+    let annot-data = _cw-annotations.get()%s
     let blocks = []
     let lnum = start - 1
     let seen-annotes = (:)
@@ -90,18 +86,15 @@ local function build_skylighting_override()
     )
   }
 }
-]==], bg)
+]==], style_fill, annotation_setup)
 end
 
---- Build a show raw.line rule for annotation support in idiomatic mode.
+--- Show rule for annotation support in idiomatic mode, without its "#".
 --- When Skylighting is not available (idiomatic/native Typst highlighting),
 --- this rule reads _cw-annotations state and adds circled annotation markers
 --- to annotated lines, mirroring what the Skylighting override does.
---- @return string Typst show rule definition
-local function build_raw_line_annotation_rule()
-  return [==[
-// idiomatic-mode annotation support for raw blocks
-#show raw.line: it => {
+local RAW_LINE_RULE = [==[
+show raw.line: it => {
   context {
     let annot-data = _cw-annotations.get()
     if annot-data == none {
@@ -122,6 +115,32 @@ local function build_raw_line_annotation_rule()
   }
 }
 ]==]
+
+--- Build the Typst code that draws the annotation markers.
+--- The writer highlights with Skylighting when the highlight method is a style,
+--- and leaves the code to Typst when it is a name such as "idiomatic". When a
+--- filter cannot read the method, the code covers both cases:
+--- - The override reads the background from the Skylighting function that it
+---   replaces. The body of a Typst function is not evaluated until the call,
+---   so a document without that function still compiles.
+--- - The line rule applies in raw blocks only. Skylighting writes each token as
+---   inline raw text, and each one is a raw line with the number 1.
+--- @return string Typst definitions
+local function build_annotation_support()
+  local hm = PANDOC_WRITER_OPTIONS and PANDOC_WRITER_OPTIONS.highlight_method
+  if hm == nil then
+    return '#let _cw-style-fill() = Skylighting(()).fill\n'
+      .. build_skylighting_override('_cw-style-fill()',
+        '\n    if annot-data != none { annot-data.bg-colour = _cw-style-fill() }')
+      .. '// idiomatic-mode annotation support for raw blocks\n'
+      .. '#show raw.where(block: true): code => {\n' .. RAW_LINE_RULE .. 'code\n}\n'
+  end
+
+  local bg = hm['background-color']
+  if type(bg) == 'string' then
+    return build_skylighting_override(string.format('rgb("%s")', bg), '')
+  end
+  return '// idiomatic-mode annotation support for raw blocks\n#' .. RAW_LINE_RULE
 end
 
 --- Shape of the box that holds inline code, after its fill.
@@ -171,8 +190,7 @@ function Pandoc(doc)
     end
   end
 
-  local override = build_skylighting_override()
-  local rule = override or build_raw_line_annotation_rule()
+  local rule = build_annotation_support()
 
   -- Insert after the code-window function definitions so the override/rule can
   -- reference _cw-annotations and the _cw-annotated-line helper.

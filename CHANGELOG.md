@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: Annotated code blocks now compile in Typst under Quarto 2, with links between each code line and its annotation.
+
 ## 1.12.1 (2026-12-23)
 
 - fix: Line numbers now show in an HTML code window.
