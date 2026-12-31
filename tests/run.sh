@@ -609,6 +609,20 @@ else
 		"one fill=\"#00ff00\" in typst-theme-fill-native.svg, got ${native_fills}"
 fi
 
+# A style without a background still highlights with Skylighting, so the
+# theme's fill reaches both code blocks.
+sed 's/idiomatic/github/' "${work_dir}/typst-theme-fill-native.qmd" \
+	>"${work_dir}/typst-theme-fill-github.qmd"
+render typst-theme-fill-github typst
+compile_svg typst-theme-fill-github
+github_fills="$(count_in "${work_dir}/typst-theme-fill-github.svg" 'fill="#00ff00"')"
+if [ "${github_fills}" -eq 2 ]; then
+	report pass "typst-theme-fill-github: both code blocks take the theme's fill"
+else
+	report fail "typst-theme-fill-github: both code blocks take the theme's fill" \
+		"two fill=\"#00ff00\" in typst-theme-fill-github.svg, got ${github_fills}"
+fi
+
 # ============================================================================
 # A wrapper that the document defines replaces the stock one
 # ============================================================================
@@ -1063,43 +1077,53 @@ else
 fi
 
 # ============================================================================
-# Annotated blocks compile under Quarto 2
+# Annotated blocks compile with each kind of highlighting
 # ============================================================================
 
-# Quarto 2 gives a filter no Typst writer and no highlight style. The render
+# Quarto 2 gives a filter no Typst writer and no highlight style, and Quarto 1
+# gives a style without a background as a style with a null colour. The render
 # compiles the PDF, so a missing or repeated label on a code line or on a list
 # item fails it. The markers are counted in the page text, because a marker
 # that is never drawn leaves nothing to fail on.
-# $1 base name of the fixture in the work directory.
-q2_annotated_blocks() {
-	local dir="${work_dir}/q2-$1" items markers
+# $1 command of the engine. $2 name of the engine. $3 highlight style.
+annotated_blocks_compile() {
+	local name="annotated-blocks-$3" dir="${work_dir}/annotated-blocks-$1-$3" items markers
 	mkdir -p "${dir}"
 	cp -R "${work_dir}/_extensions" "${dir}/_extensions"
-	cp "${work_dir}/$1.qmd" "${dir}/doc.qmd"
-	if ! q2 render "${dir}/doc.qmd" --to typst </dev/null >"${dir}/render.log" 2>&1; then
-		report fail "$1: the annotated blocks compile under Quarto 2" \
-			"exit 0, got: $(grep -m 1 '^error' "${dir}/render.log" || true)"
+	sed "s/^    keep-typ: true$/&\\n    syntax-highlighting: $3/" \
+		"${work_dir}/annotated-blocks.qmd" >"${dir}/doc.qmd"
+	if ! "$1" render "${dir}/doc.qmd" --to typst </dev/null >"${dir}/render.log" 2>&1; then
+		report fail "${name}: the annotated blocks compile under $2" \
+			"exit 0, got: $(grep -m 1 -i '^error' "${dir}/render.log" || true)"
 		return
 	fi
 	items="$(grep -c '#code-window-annotation-item([12], [12], has-target: true)\[' "${dir}/doc.typ" || true)"
 	markers="$(pdftotext -layout "${dir}/doc.pdf" - |
 		grep -c -E '(import os|getcwd\(\)|shift\(value\):|value \+ 1|return moved) +[12]$' || true)"
 	if [ "${items}" -eq 4 ] && [ "${markers}" -eq 5 ]; then
-		report pass "$1: the annotated blocks compile under Quarto 2"
+		report pass "${name}: the annotated blocks compile under $2"
 	else
-		report fail "$1: the annotated blocks compile under Quarto 2" \
+		report fail "${name}: the annotated blocks compile under $2" \
 			"4 linked items and 5 lines that end with one marker, got ${items} and ${markers}"
 	fi
 }
 
-if command -v q2 >/dev/null 2>&1 && command -v pdftotext >/dev/null 2>&1; then
-	q2_annotated_blocks annotated-blocks
-	sed 's/^    keep-typ: true$/    keep-typ: true\
-    syntax-highlighting: idiomatic/' \
-		"${work_dir}/annotated-blocks.qmd" >"${work_dir}/annotated-blocks-native.qmd"
-	q2_annotated_blocks annotated-blocks-native
+if command -v pdftotext >/dev/null 2>&1; then
+	# Each list has a style with a background, one without, and native code.
+	# Quarto 2 gives github a white background.
+	for style in arrow github idiomatic; do
+		annotated_blocks_compile quarto "Quarto 1" "${style}"
+	done
+	if command -v q2 >/dev/null 2>&1; then
+		for style in arrow pygments idiomatic; do
+			annotated_blocks_compile q2 "Quarto 2" "${style}"
+		done
+	else
+		printf 'skip  annotated-blocks: q2 is not on PATH\n'
+	fi
 else
-	printf 'skip  annotated-blocks: q2 or pdftotext is not on PATH\n'
+	report fail "annotated-blocks: the page text can be read" \
+		"pdftotext on PATH (brew install poppler)"
 fi
 
 # ============================================================================
