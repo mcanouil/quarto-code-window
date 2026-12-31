@@ -1,0 +1,12 @@
+---
+filters:
+  - code-window
+format:
+  typst:
+    keep-typ: true
+    syntax-highlighting: github-dark
+---
+
+`style`
+
+`x = 1`{.python}
