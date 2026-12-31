@@ -6,6 +6,7 @@
 - fix: Inline code in Typst under Quarto 2 now stays readable with a dark style. Its box has the background of the highlight style, or a grey mixed from the page when the style has no background or the colour of the page. (#126)
 - fix: A wrong option no longer makes a Quarto 2 render fail. Quarto 1 and Quarto 2 now both show a warning and write the page. (#127)
 - fix: Annotated code blocks now compile in Typst with a highlight style that has no background, such as `github` or `pygments`. The `fill` key of the Typst theme now works with these styles too. (#128)
+- fix: The annotation markers in Typst now contrast with the `fill` of the Typst theme, so they stay readable on a dark or a light fill. (#129)
 
 ## 1.12.1 (2026-12-23)
 

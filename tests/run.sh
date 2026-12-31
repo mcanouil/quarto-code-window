@@ -1127,6 +1127,48 @@ else
 fi
 
 # ============================================================================
+# An annotation marker contrasts with the fill of the theme
+# ============================================================================
+
+# The three blocks have a dark fill, a light fill and no fill. The marker is
+# light on dark, dark on light, and a middle grey without a fill. The number in
+# the list after each block has that middle grey too.
+# $1 command of the engine. $2 name of the engine. $3 highlight style.
+marker_follows_fill() {
+	local name="marker-colour-$3" dir="${work_dir}/marker-colour-$1-$3" strokes
+	mkdir -p "${dir}"
+	cp -R "${work_dir}/_extensions" "${dir}/_extensions"
+	sed "s/arrow/$3/" "${work_dir}/marker-colour.qmd" >"${dir}/doc.qmd"
+	if ! "$1" render "${dir}/doc.qmd" --to typst </dev/null >"${dir}/render.log" 2>&1; then
+		report fail "${name}: the markers take the colour of the fill under $2" \
+			"exit 0, got: $(grep -m 1 -i '^error' "${dir}/render.log" || true)"
+		return
+	fi
+	compile_svg "marker-colour-$1-$3/doc"
+	strokes="$(grep -o 'stroke="#\(c8c8c8\|3c3c3c\|787878\)"' "${dir}/doc.svg" |
+		cut -d '"' -f 2 | tr '\n' ' ' || true)"
+	if [ "${strokes}" = "#c8c8c8 #787878 #3c3c3c #787878 #787878 #787878 " ]; then
+		report pass "${name}: the markers take the colour of the fill under $2"
+	else
+		report fail "${name}: the markers take the colour of the fill under $2" \
+			"#c8c8c8, #3c3c3c and #787878, each before a #787878, got: ${strokes}"
+	fi
+}
+
+# One style has a background and one has none. Quarto 2 gives github a white
+# background.
+for style in arrow github; do
+	marker_follows_fill quarto "Quarto 1" "${style}"
+done
+if command -v q2 >/dev/null 2>&1; then
+	for style in arrow pygments; do
+		marker_follows_fill q2 "Quarto 2" "${style}"
+	done
+else
+	printf 'skip  marker-colour: q2 is not on PATH\n'
+fi
+
+# ============================================================================
 # Inline code contrasts with its box under Quarto 2
 # ============================================================================
 

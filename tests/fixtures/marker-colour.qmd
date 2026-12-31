@@ -1,0 +1,39 @@
+---
+title: "The colour of an annotation marker"
+filters:
+  - code-window
+format:
+  typst:
+    keep-typ: true
+    syntax-highlighting: arrow
+---
+
+```{=typst}
+#state("code-window-theme").update((fill: rgb("#111111")))
+```
+
+```{.python filename="dark.py"}
+x = 1 # <1>
+```
+
+1. A dark fill.
+
+```{=typst}
+#state("code-window-theme").update((fill: rgb("#fefefe")))
+```
+
+```{.python code-window-enabled="false"}
+y = 2 # <1>
+```
+
+1. A light fill.
+
+```{=typst}
+#state("code-window-theme").update((fill: none))
+```
+
+```{.python filename="none.py"}
+z = 3 # <1>
+```
+
+1. No fill.
