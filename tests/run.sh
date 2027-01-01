@@ -708,6 +708,44 @@ else
 fi
 
 # ============================================================================
+# The script that applies style and collapse reaches the page
+# ============================================================================
+
+# Without the script, a window has no buttons and does not fold. Quarto 2
+# ignores the head field of a dependency, so the script takes another way into
+# the page there. The list holds, in the order of the page: the stylesheet,
+# the two document settings in the script, the end of the head, and the markers
+# of the block that inherits and of the block that overrides.
+# $1 command of the engine. $2 name of the engine. $3 format.
+style_script_in_head() {
+	local name="style-script-$1-$3" parts
+	local expected='style.css DEFAULT_COLLAPSE="closed" classList.add("code-window-windows") </head> cw-collapse-closed cw-style-macos cw-collapse-open '
+	cp "${work_dir}/style-script.qmd" "${work_dir}/${name}.qmd"
+	if ! "$1" render "${work_dir}/${name}.qmd" --to "$3" </dev/null >"${work_dir}/${name}.log" 2>&1; then
+		report fail "${name}: the script is in the head once, after the stylesheet, under $2" \
+			"exit 0, got: $(grep -m 1 -i '^error' "${work_dir}/${name}.log" || true)"
+		return
+	fi
+	parts="$(grep -oE 'code-window[-/][0-9.]+/style\.css|DEFAULT_COLLAPSE="[a-z]*"|classList\.add\("code-window-(macos|windows|default)"\)|</head>|cw-(style|collapse)-[a-z]+' \
+		"${work_dir}/${name}.html" | sed 's|^code-window.*/||' | tr '\n' ' ' || true)"
+	if [ "${parts}" = "${expected}" ]; then
+		report pass "${name}: the script is in the head once, after the stylesheet, under $2"
+	else
+		report fail "${name}: the script is in the head once, after the stylesheet, under $2" \
+			"${expected}, got: ${parts}"
+	fi
+}
+
+for format in html revealjs; do
+	style_script_in_head quarto "Quarto 1" "${format}"
+	if command -v q2 >/dev/null 2>&1; then
+		style_script_in_head q2 "Quarto 2" "${format}"
+	else
+		printf 'skip  style-script-q2-%s: q2 is not on PATH\n' "${format}"
+	fi
+done
+
+# ============================================================================
 # Inline code in the document title is left to Quarto
 # ============================================================================
 

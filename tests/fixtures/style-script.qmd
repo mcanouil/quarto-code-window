@@ -1,0 +1,19 @@
+---
+title: "The script that applies style and collapse"
+filters:
+  - code-window
+extensions:
+  code-window:
+    style: windows
+    collapse: closed
+---
+
+The first block takes the document settings, and the second has its own.
+
+```{.python filename="inherits.py"}
+x = 1
+```
+
+```{.python filename="overrides.py" code-window-style="macos" code-window-collapse="open"}
+y = 2
+```
